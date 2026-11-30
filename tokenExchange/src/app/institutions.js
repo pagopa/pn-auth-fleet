@@ -1,7 +1,7 @@
 const axios = require("axios");
 const utils = require("./utils.js");
 
-const SUPPORTED_INSTITUTION_TYPES = ["PA", "PG", "PT"];
+const DEDICATED_INSTITUTIONS = ["PG", "PT"];
 
 let selfcareApiKeys;
 
@@ -41,10 +41,10 @@ async function getInstitutionType(organization) {
     if (!institutionType) {
       throw new Error("institutionType not present in Selfcare response");
     }
-    if (!SUPPORTED_INSTITUTION_TYPES.includes(institutionType)) {
-      throw new Error(`institutionType ${institutionType} not supported`);
+    if (DEDICATED_INSTITUTIONS.includes(institutionType)) {
+      return institutionType;
     }
-    return institutionType;
+    return "PA";
   } catch (err) {
     console.error("Error retrieving institution type from Selfcare", {
       institutionId: organization.id,
