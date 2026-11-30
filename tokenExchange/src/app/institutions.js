@@ -1,13 +1,7 @@
 const axios = require("axios");
 const utils = require("./utils.js");
 
-// Selfcare institutionType -> SEND cx_type
-const INSTITUTION_TYPE_TO_CX_TYPE = {
-  PA: "PA",
-  GSP: "PA",
-  PG: "PG",
-  PT: "PT",
-};
+const DEDICATED_INSTITUTIONS = ["PG", "PT"];
 
 let selfcareApiKeys;
 
@@ -47,11 +41,10 @@ async function getInstitutionType(organization) {
     if (!institutionType) {
       throw new Error("institutionType not present in Selfcare response");
     }
-    const cxType = INSTITUTION_TYPE_TO_CX_TYPE[institutionType];
-    if (!cxType) {
-      throw new Error(`institutionType ${institutionType} not supported`);
+    if (DEDICATED_INSTITUTIONS.includes(institutionType)) {
+      return institutionType;
     }
-    return cxType;
+    return "PA";
   } catch (err) {
     console.error("Error retrieving institution type from Selfcare", {
       institutionId: organization.id,

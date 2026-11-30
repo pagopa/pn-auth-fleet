@@ -125,20 +125,14 @@ describe("institutions", () => {
     ).to.be.rejectedWith(Error, "Error in get institution type");
   });
 
-  it("maps institutionType GSP to PA", async () => {
-    mock.onGet(paUrl).reply(200, { id: institutionId, institutionType: "GSP" });
+  ["GSP", "PSP", "SCP", "PRV"].forEach((institutionType) => {
+    it(`maps non dedicated institutionType ${institutionType} to PA`, async () => {
+      mock.onGet(paUrl).reply(200, { id: institutionId, institutionType });
 
-    const result = await getInstitutionType(organization("admin"));
+      const result = await getInstitutionType(organization("admin"));
 
-    expect(result).to.eq("PA");
-  });
-
-  it("rejects when institutionType is not supported", async () => {
-    mock.onGet(paUrl).reply(200, { id: institutionId, institutionType: "PSP" });
-
-    await expect(
-      getInstitutionType(organization("admin"))
-    ).to.be.rejectedWith(Error, "Error in get institution type");
+      expect(result).to.eq("PA");
+    });
   });
 
   it("rejects when the secret can't be read", async () => {
