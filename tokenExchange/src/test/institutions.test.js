@@ -125,8 +125,16 @@ describe("institutions", () => {
     ).to.be.rejectedWith(Error, "Error in get institution type");
   });
 
-  it("rejects when institutionType is not supported", async () => {
+  it("maps institutionType GSP to PA", async () => {
     mock.onGet(paUrl).reply(200, { id: institutionId, institutionType: "GSP" });
+
+    const result = await getInstitutionType(organization("admin"));
+
+    expect(result).to.eq("PA");
+  });
+
+  it("rejects when institutionType is not supported", async () => {
+    mock.onGet(paUrl).reply(200, { id: institutionId, institutionType: "PSP" });
 
     await expect(
       getInstitutionType(organization("admin"))
