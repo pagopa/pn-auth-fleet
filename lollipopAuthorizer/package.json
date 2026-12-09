@@ -52,6 +52,7 @@
     "dotenv": "^17.2.3",
     "ecdsa-sig-formatter": "^1.0.11",
     "fast-xml-parser": "^5.12.1",
+    "form-data": ">=4.0.6",
     "jose": "^6.0.12",
     "jwk-to-pem": "^2.0.7",
     "nock": "^14.0.10",
