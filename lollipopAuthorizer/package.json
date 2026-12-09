@@ -55,6 +55,7 @@
     "jose": "^6.0.12",
     "jwk-to-pem": "^2.0.7",
     "nock": "^14.0.10",
+    "node-forge": ">=1.4.4",
     "node-jose": "^2.2.0",
     "superagent": "^10.2.3",
     "xml-crypto": "^6.0.0",
