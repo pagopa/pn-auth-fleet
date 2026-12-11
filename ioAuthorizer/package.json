@@ -22,7 +22,6 @@
   },
   "dependencies": {
     "aws-xray-sdk-core": "^3.3.6",
-    "axios": "^0.30.0",
-    "follow-redirects": ">=1.16.2"
+    "axios": "^1.21.1"
   }
 }
