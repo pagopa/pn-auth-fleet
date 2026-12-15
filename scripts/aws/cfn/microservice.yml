@@ -186,6 +186,83 @@ Parameters:
     Type: AWS::SSM::Parameter::Value<String>
     Description: "Path SSM del parametro contenente la configurazione per-microservizio del LollipopAuthorizer."
 
+  # Cache applicative del LollipopAuthorizer
+  LollipopCacheAssertionMode:
+    Type: String
+    Default: "off"
+    AllowedValues: ["off", "shadow", "on"]
+    Description: "Cache dell'assertion (API Assertion e verifica della firma XML) su ElastiCache."
+
+  LollipopCacheAssertionTtlSec:
+    Type: Number
+    Default: 900
+    MinValue: 1
+    Description: "TTL massimo in secondi della voce dell'assertion, limitato dalla validità residua dell'assertion."
+
+  LollipopCacheIdpMode:
+    Type: String
+    Default: "off"
+    AllowedValues: ["off", "shadow", "on"]
+    Description: "Cache in memoria della lista dei tag e dei certificati IdP: off, shadow oppure on."
+
+  IdpTaglistCacheTtlSec:
+    Type: Number
+    Default: 300
+    MinValue: 0
+    Description: "TTL in secondi della lista dei tag IdP in memoria"
+
+  IdpCertCacheTtlSec:
+    Type: Number
+    Default: 21600
+    MinValue: 0
+    Description: "TTL in secondi dei metadata IdP dei tag numerici in memoria"
+
+  IdpCertLatestCacheTtlSec:
+    Type: Number
+    Default: 300
+    MinValue: 0
+    Description: "TTL in secondi dei metadata IdP del tag latest in memoria"
+
+  LollipopCacheDatavaultMode:
+    Type: String
+    Default: "off"
+    AllowedValues: ["off", "shadow", "on"]
+    Description: "Cache della conversione codice fiscale - cxId di pn-data-vault su ElastiCache."
+
+  LollipopCacheDatavaultTtlSec:
+    Type: Number
+    Default: 3600
+    MinValue: 1
+    Description: "TTL in secondi della voce di pn-data-vault."
+
+  LollipopCacheCommandTimeoutMs:
+    Type: Number
+    Default: 100
+    MinValue: 1
+    Description: "Timeout in ms di GET e SET su ElastiCache, comune alle cache dell'assertion e di pn-data-vault."
+
+  LollipopCacheConnectTimeoutMs:
+    Type: Number
+    Default: 500
+    MinValue: 1
+    Description: "Timeout in ms della connessione a ElastiCache, AUTH compreso; se viene superato la richiesta è un miss."
+
+  LollipopCacheBackoffSec:
+    Type: Number
+    Default: 30
+    MinValue: 1
+    Description: "Pausa in secondi prima di riprovare la connessione a ElastiCache dopo un errore di connessione."
+
+  LollipopElastiCacheUserArn:
+    Type: String
+    Default: ""
+    Description: "ARN dell'utente ElastiCache del LollipopAuthorizer; se vuoto si usa ElasticCacheAuthFleetSessionsUserArn. Va valorizzato insieme a LollipopElastiCacheUserId."
+
+  LollipopElastiCacheUserId:
+    Type: String
+    Default: ""
+    Description: "Id dell'utente ElastiCache del LollipopAuthorizer; se vuoto si usa ElasticCacheAuthFleetSessionsUserId. Va valorizzato insieme a LollipopElastiCacheUserArn."
+
   # Unused but required by CD pipeline
   MicroserviceNumber:
     Type: Number
@@ -745,6 +822,9 @@ Conditions:
   EnableFimsApiAndSendLogToKinesis: !And
     - !Condition EnableFimsApi
     - !Condition SendLogToKinesis
+  HasLollipopElastiCacheUser: !And
+    - !Not [!Equals [!Ref LollipopElastiCacheUserId, ""]]
+    - !Not [!Equals [!Ref LollipopElastiCacheUserArn, ""]]
 
 Resources:
   ###             API KEY AUTHORIZERV2 LAMBDA             ###
@@ -930,12 +1010,30 @@ Resources:
           IDP_CONFIG_BASE_URI: !Ref IdpProviderConfigBaseUri
           IDP_CLIENT_CIEIDD: !Ref IdpCieEntityId
           IDP_HTTP_TIMEOUT_MS: !Ref IdpHttpTimeoutMs
+          LOLLIPOP_CACHE_ASSERTION_MODE: !Ref LollipopCacheAssertionMode
+          LOLLIPOP_CACHE_ASSERTION_TTL_SEC: !Ref LollipopCacheAssertionTtlSec
+          LOLLIPOP_CACHE_IDP_MODE: !Ref LollipopCacheIdpMode
+          IDP_TAGLIST_CACHE_TTL_SEC: !Ref IdpTaglistCacheTtlSec
+          IDP_CERT_CACHE_TTL_SEC: !Ref IdpCertCacheTtlSec
+          IDP_CERT_LATEST_CACHE_TTL_SEC: !Ref IdpCertLatestCacheTtlSec
+          LOLLIPOP_CACHE_DATAVAULT_MODE: !Ref LollipopCacheDatavaultMode
+          LOLLIPOP_CACHE_DATAVAULT_TTL_SEC: !Ref LollipopCacheDatavaultTtlSec
+          LOLLIPOP_CACHE_COMMAND_TIMEOUT_MS: !Ref LollipopCacheCommandTimeoutMs
+          LOLLIPOP_CACHE_CONNECT_TIMEOUT_MS: !Ref LollipopCacheConnectTimeoutMs
+          LOLLIPOP_CACHE_BACKOFF_SEC: !Ref LollipopCacheBackoffSec
+          REDIS_ENDPOINT: !Ref RedisEndpoint
+          REDIS_SERVER_NAME: !Ref RedisServerlessName
+          USER_ID_REDIS: !If
+            - HasLollipopElastiCacheUser
+            - !Ref LollipopElastiCacheUserId
+            - !Ref ElasticCacheAuthFleetSessionsUserId
       Role: !GetAtt LollipopAuthorizerLambdaRole.Arn
       VpcConfig:
         Fn::If:
           - HaveToDefineVpcs
           - SecurityGroupIds:
               - !GetAtt DataVaultServiceSecurityGroup.GroupId
+              - !Ref ElasticacheSecurityGroup
             SubnetIds: !Ref VpcEgressSubnetsIds
           - !Ref AWS::NoValue
       Timeout: !Ref LollipopAuthorizerLambdaTimeout
@@ -984,6 +1082,16 @@ Resources:
                   - logs:CreateLogGroup
                 Effect: Allow
                 Resource: !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:*"
+              - Sid: RedisAuth
+                Action:
+                  - elasticache:Connect
+                Effect: Allow
+                Resource:
+                  - !Ref RedisServerlessArn
+                  - !If
+                    - HasLollipopElastiCacheUser
+                    - !Ref LollipopElastiCacheUserArn
+                    - !Ref ElasticCacheAuthFleetSessionsUserArn
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
         # - arn:aws:iam::aws:policy/AWSXRayDaemonWriteAccess
