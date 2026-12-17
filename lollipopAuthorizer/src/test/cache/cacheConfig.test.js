@@ -196,7 +196,7 @@ describe("cacheConfig - resolveCacheConfig", () => {
         });
     });
 
-    describe("TTL e timeout", () => {
+    describe("TTL", () => {
         it("default se le variabili sono assenti", () => {
             const config = resolveCacheConfig({}, VALID_KEY, newLogger());
 
@@ -207,9 +207,6 @@ describe("cacheConfig - resolveCacheConfig", () => {
                 idpCert: 21600,
                 idpCertLatest: 300,
             });
-            expect(config.redis.connectTimeoutMs).to.equal(500);
-            expect(config.redis.commandTimeoutMs).to.equal(100);
-            expect(config.redis.backoffSec).to.equal(30);
         });
 
         it("valori validi dalle variabili", () => {
@@ -220,9 +217,6 @@ describe("cacheConfig - resolveCacheConfig", () => {
                     IDP_TAGLIST_CACHE_TTL_SEC: "60",
                     IDP_CERT_CACHE_TTL_SEC: "3600",
                     IDP_CERT_LATEST_CACHE_TTL_SEC: "120",
-                    LOLLIPOP_CACHE_COMMAND_TIMEOUT_MS: "50",
-                    LOLLIPOP_CACHE_CONNECT_TIMEOUT_MS: "300",
-                    LOLLIPOP_CACHE_BACKOFF_SEC: "10",
                 },
                 VALID_KEY,
                 newLogger()
@@ -235,9 +229,6 @@ describe("cacheConfig - resolveCacheConfig", () => {
                 idpCert: 3600,
                 idpCertLatest: 120,
             });
-            expect(config.redis.commandTimeoutMs).to.equal(50);
-            expect(config.redis.connectTimeoutMs).to.equal(300);
-            expect(config.redis.backoffSec).to.equal(10);
         });
 
         it("0 ammesso solo per i TTL dei certificati IdP", () => {
@@ -250,9 +241,6 @@ describe("cacheConfig - resolveCacheConfig", () => {
                     IDP_CERT_LATEST_CACHE_TTL_SEC: "0",
                     LOLLIPOP_CACHE_ASSERTION_TTL_SEC: "0",
                     LOLLIPOP_CACHE_DATAVAULT_TTL_SEC: "0",
-                    LOLLIPOP_CACHE_COMMAND_TIMEOUT_MS: "0",
-                    LOLLIPOP_CACHE_CONNECT_TIMEOUT_MS: "0",
-                    LOLLIPOP_CACHE_BACKOFF_SEC: "0",
                 },
                 VALID_KEY,
                 logger
@@ -263,10 +251,7 @@ describe("cacheConfig - resolveCacheConfig", () => {
             expect(config.ttlSec.idpCertLatest).to.equal(0);
             expect(config.ttlSec.assertion).to.equal(900);
             expect(config.ttlSec.datavault).to.equal(3600);
-            expect(config.redis.commandTimeoutMs).to.equal(100);
-            expect(config.redis.connectTimeoutMs).to.equal(500);
-            expect(config.redis.backoffSec).to.equal(30);
-            expect(logger.warn.callCount).to.equal(5);
+            expect(logger.warn.callCount).to.equal(2);
         });
 
         for (const invalid of ["abc", "-1", "1.5", "1e3", "12s", "99999999999999999999"]) {
@@ -285,34 +270,6 @@ describe("cacheConfig - resolveCacheConfig", () => {
                 expect(logger.warn.firstCall.args[0]).to.include("LOLLIPOP_CACHE_ASSERTION_TTL_SEC");
             });
         }
-    });
-
-    describe("sezione redis", () => {
-        it("legge endpoint, nome del cluster, utente e regione", () => {
-            const config = resolveCacheConfig(
-                {
-                    REDIS_ENDPOINT: " cache.serverless.eus1.cache.amazonaws.com ",
-                    REDIS_SERVER_NAME: "pn-cache",
-                    USER_ID_REDIS: "auth-fleet-sessions-user",
-                    AWS_REGION: "eu-south-1",
-                },
-                VALID_KEY,
-                newLogger()
-            );
-
-            expect(config.redis).to.deep.include({
-                endpoint: "cache.serverless.eus1.cache.amazonaws.com",
-                serverName: "pn-cache",
-                userId: "auth-fleet-sessions-user",
-                region: "eu-south-1",
-            });
-        });
-
-        it("variabili assenti: stringhe vuote", () => {
-            const config = resolveCacheConfig({}, VALID_KEY, newLogger());
-
-            expect(config.redis).to.deep.include({ endpoint: "", serverName: "", userId: "", region: "" });
-        });
     });
 
     it("CACHE_MODES contiene le tre modalità", () => {

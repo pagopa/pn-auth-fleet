@@ -30,9 +30,6 @@ const INTEGER_SETTINGS = {
     idpTaglistTtlSec: { name: "IDP_TAGLIST_CACHE_TTL_SEC", default: 300, min: 0 },
     idpCertTtlSec: { name: "IDP_CERT_CACHE_TTL_SEC", default: 21600, min: 0 },
     idpCertLatestTtlSec: { name: "IDP_CERT_LATEST_CACHE_TTL_SEC", default: 300, min: 0 },
-    commandTimeoutMs: { name: "LOLLIPOP_CACHE_COMMAND_TIMEOUT_MS", default: 100, min: 1 },
-    connectTimeoutMs: { name: "LOLLIPOP_CACHE_CONNECT_TIMEOUT_MS", default: 500, min: 1 },
-    backoffSec: { name: "LOLLIPOP_CACHE_BACKOFF_SEC", default: 30, min: 1 },
 };
 
 function isBlank(value) {
@@ -90,7 +87,7 @@ function resolveInteger(setting, env, logger) {
  * @param {string} rawHmacKey CacheHmacKey letta dal secret, in base64
  * @param {{ info: Function, warn: Function }} [logger]
  * @returns config con modes (modalità effettive), disabled (cache disattivate
- *          da configurazione, con il motivo), hasHmacKey, ttlSec e redis.
+ *          da configurazione, con il motivo), hasHmacKey e ttlSec.
  */
 function resolveCacheConfig(env, rawHmacKey, logger = console) {
     const disabled = [];
@@ -130,16 +127,7 @@ function resolveCacheConfig(env, rawHmacKey, logger = console) {
             idpTaglist: integers.idpTaglistTtlSec,
             idpCert: integers.idpCertTtlSec,
             idpCertLatest: integers.idpCertLatestTtlSec,
-        },
-        redis: {
-            endpoint: isBlank(env.REDIS_ENDPOINT) ? "" : String(env.REDIS_ENDPOINT).trim(),
-            serverName: isBlank(env.REDIS_SERVER_NAME) ? "" : String(env.REDIS_SERVER_NAME).trim(),
-            userId: isBlank(env.USER_ID_REDIS) ? "" : String(env.USER_ID_REDIS).trim(),
-            region: isBlank(env.AWS_REGION) ? "" : String(env.AWS_REGION).trim(),
-            connectTimeoutMs: integers.connectTimeoutMs,
-            commandTimeoutMs: integers.commandTimeoutMs,
-            backoffSec: integers.backoffSec,
-        },
+        }
     };
     Object.defineProperty(config, "hmacKey", { value: hmacKey, enumerable: false });
     return config;

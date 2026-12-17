@@ -235,24 +235,6 @@ Parameters:
     MinValue: 1
     Description: "TTL in secondi della voce di pn-data-vault."
 
-  LollipopCacheCommandTimeoutMs:
-    Type: Number
-    Default: 100
-    MinValue: 1
-    Description: "Timeout in ms di GET e SET su ElastiCache, comune alle cache dell'assertion e di pn-data-vault."
-
-  LollipopCacheConnectTimeoutMs:
-    Type: Number
-    Default: 500
-    MinValue: 1
-    Description: "Timeout in ms della connessione a ElastiCache, AUTH compreso; se viene superato la richiesta è un miss."
-
-  LollipopCacheBackoffSec:
-    Type: Number
-    Default: 30
-    MinValue: 1
-    Description: "Pausa in secondi prima di riprovare la connessione a ElastiCache dopo un errore di connessione."
-
   LollipopElastiCacheUserArn:
     Type: String
     Default: ""
@@ -1018,9 +1000,6 @@ Resources:
           IDP_CERT_LATEST_CACHE_TTL_SEC: !Ref IdpCertLatestCacheTtlSec
           LOLLIPOP_CACHE_DATAVAULT_MODE: !Ref LollipopCacheDatavaultMode
           LOLLIPOP_CACHE_DATAVAULT_TTL_SEC: !Ref LollipopCacheDatavaultTtlSec
-          LOLLIPOP_CACHE_COMMAND_TIMEOUT_MS: !Ref LollipopCacheCommandTimeoutMs
-          LOLLIPOP_CACHE_CONNECT_TIMEOUT_MS: !Ref LollipopCacheConnectTimeoutMs
-          LOLLIPOP_CACHE_BACKOFF_SEC: !Ref LollipopCacheBackoffSec
           REDIS_ENDPOINT: !Ref RedisEndpoint
           REDIS_SERVER_NAME: !Ref RedisServerlessName
           USER_ID_REDIS: !If
