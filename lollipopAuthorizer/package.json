@@ -13,6 +13,7 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
+    "@openapitools/openapi-generator-cli": "^2.43.0",
     "axios-mock-adapter": "^1.22.0",
     "base64url": "^3.0.1",
     "chai": "^4.5.0",
@@ -39,12 +40,16 @@
       "minimatch": "4.2.6",
       "glob": {
         "minimatch": "3.1.5"
-      }
+      },
+      "js-yaml": "^4.3.2",
+      "nanoid": "^3.3.20"
+    },
+    "@istanbuljs/load-nyc-config": {
+      "js-yaml": "^3.15.2"
     }
   },
   "dependencies": {
     "@aws-sdk/client-secrets-manager": "^3.1000.0",
-    "@openapitools/openapi-generator-cli": "^2.25.2",
     "@xmldom/xmldom": "^0.8.15",
     "asn1.js": "^5.4.1",
     "aws-xray-sdk-core": "^3.3.6",
@@ -52,9 +57,12 @@
     "dotenv": "^17.2.3",
     "ecdsa-sig-formatter": "^1.0.11",
     "fast-xml-parser": "^5.12.1",
+    "form-data": ">=4.0.6",
     "jose": "^6.0.12",
     "jwk-to-pem": "^2.0.7",
+    "lodash": ">=4.18.0",
     "nock": "^14.0.10",
+    "node-forge": ">=1.4.4",
     "node-jose": "^2.2.0",
     "superagent": "^10.2.3",
     "xml-crypto": "^6.0.0",
