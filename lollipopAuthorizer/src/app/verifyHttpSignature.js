@@ -296,7 +296,9 @@ function getSignedParams(sigInput) {
 function parseSignatureInput(sigInput) {
   console.log("[parseSignatureInput] Proceeding parsing signature input");
   const algMatch = sigInput.match(/alg="(.*?)"/);
-  const createdMatch = getSignedParams(sigInput).match(/(?:^|;)\s*created=(\d+)\s*(?=;|$)/);
+  // i valori tra virgolette possono contenere ";created=": si svuotano prima di cercarlo
+  const unquotedParams = getSignedParams(sigInput).replace(/"(?:[^"\\]|\\.)*"/g, '""');
+  const createdMatch = unquotedParams.match(/(?:^|;)\s*created=(\d+)\s*(?=;|$)/);
   const nonceMatch = sigInput.match(/nonce="(.*?)"/);
   const keyIdMatch = sigInput.match(/keyid="(.*?)"/);
 

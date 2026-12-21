@@ -108,7 +108,11 @@ describe("verifyHttpSignature - freschezza di created", () => {
 
   // Firma reale su parametri che iniziano con createdParam ("" per un created assente)
   function sign(createdParam, label = "sig1") {
-    const params = `${createdParam}nonce="n";alg="ecdsa-p256-sha256";keyid="k"`;
+    return signParams(`${createdParam}nonce="n";alg="ecdsa-p256-sha256";keyid="k"`, label);
+  }
+
+  // Firma reale sui parametri indicati
+  function signParams(params, label = "sig1") {
     const base = [
       `"x-pagopa-lollipop-original-method": ${METHOD}`,
       `"x-pagopa-lollipop-original-url": ${URL}`,
@@ -200,6 +204,34 @@ describe("verifyHttpSignature - freschezza di created", () => {
       // la firma resta valida: solo il controllo di freschezza può fermare la richiesta
       expect(await outcome("off", signature, tampered)).to.equal(true);
       expect(await outcome("enforce", signature, tampered)).to.equal(INVALID_SIGNATURE_CREATED);
+    });
+  });
+
+  [
+    {
+      title: "created dentro il nonce, prima di quello vero: vale quello vero",
+      params: () => `nonce="n;created=1;opaque";${fresh()}alg="ecdsa-p256-sha256";keyid="k"`,
+      enforced: true,
+      reasons: [],
+    },
+    {
+      title: "virgolette con escape nel nonce: vale il created vero",
+      params: () => String.raw`nonce="a\";created=1;\"b";${fresh()}alg="ecdsa-p256-sha256";keyid="k"`,
+      enforced: true,
+      reasons: [],
+    },
+    {
+      title: "created solo dentro il nonce: missing",
+      params: () => `nonce="x;created=${nowSec()};y";alg="ecdsa-p256-sha256";keyid="k"`,
+      enforced: INVALID_SIGNATURE_CREATED,
+      reasons: ["missing"],
+    },
+  ].forEach(({ title, params, enforced, reasons }) => {
+    it(`${title}, enforce`, async () => {
+      const { signature, input } = signParams(params());
+
+      expect(await outcome("enforce", signature, input)).to.equal(enforced);
+      expect(loggedViolations().map(({ reason }) => reason)).to.deep.equal(reasons);
     });
   });
 
