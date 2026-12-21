@@ -4,6 +4,7 @@ import LollipopRequestContentValidationException from "../app/exception/lollipop
 import { JWS_ALG_MAP, ALG_TO_KTY, WEBCRYPTO_ALG  } from "./constants/lollipopConstants.js";
 import { lollipopConfig  } from "./config/lollipopConsumerRequestConfig.js"
 import { VERIFY_HTTP_ERROR_CODES, VALIDATION_ERROR_CODES  } from "./constants/lollipopErrorsConstants.js";
+import { FRESHNESS_MODES, findFreshnessViolation, signatureFreshnessConfig } from "./signatureFreshness.js";
 
 
 /**
@@ -78,7 +79,7 @@ async function verifyHttpSignature(signature, signatureInput, headers) {
       }
 
       // parse signature-input
-      const { alg } = parseSignatureInput(sigInput);
+      const { alg, created } = parseSignatureInput(sigInput);
       if (!alg) {
         throw new LollipopRequestContentValidationException(
           VERIFY_HTTP_ERROR_CODES.UNSUPPORTED_ALG,
@@ -157,7 +158,7 @@ async function verifyHttpSignature(signature, signatureInput, headers) {
 
       // recupero dei componenti e creazione della canonical base
       const coveredComponents = parseCoveredComponents(sigInput);
-      const rawParams = sigInput.replace(/^[^;]+;/, "");
+      const rawParams = getSignedParams(sigInput);
 
       const canonicalBase = getCanonicalSignatureBase(
         headersCopy,
@@ -190,6 +191,8 @@ async function verifyHttpSignature(signature, signatureInput, headers) {
       }
 
       console.log(`[verifyHttpSignature] Signature OK for ${label}`);
+
+      checkFreshness(created);
     }
 
     console.log("[verifyHttpSignature] All signatures verified successfully");
@@ -257,6 +260,35 @@ function derToRaw(derSig, coordLen) {
 
 
 /**
+ * Controlla la freschezza di una firma già verificata
+ *
+ * @param {number|null} created - Istante della firma, in secondi epoch
+ * @throws {LollipopRequestContentValidationException} Solo in modalità enforce
+ */
+function checkFreshness(created) {
+  const violation = findFreshnessViolation(created, signatureFreshnessConfig);
+  if (!violation) return;
+
+  console.warn(JSON.stringify({ event: "SignatureFreshnessViolation", ...violation }));
+  if (signatureFreshnessConfig.mode === FRESHNESS_MODES.ENFORCE) {
+    throw new LollipopRequestContentValidationException(
+      VERIFY_HTTP_ERROR_CODES.INVALID_SIGNATURE_CREATED,
+      `Signature created not acceptable: ${violation.reason}`
+    );
+  }
+}
+
+/**
+ * Estrae i parametri di signature-input coperti dalla firma.
+ *
+ * @param {string} sigInput - Contenuto di signature-input
+ * @returns {string} Parametri firmati
+ */
+function getSignedParams(sigInput) {
+  return sigInput.replace(/^[^;]+;/, "");
+}
+
+/**
  * Estrae dati principali da signature-input
  * @param {string} sigInput - Contenuto di signature-input
  * @returns {Object} Oggetto con campi { alg, created, nonce, keyId }
@@ -264,7 +296,9 @@ function derToRaw(derSig, coordLen) {
 function parseSignatureInput(sigInput) {
   console.log("[parseSignatureInput] Proceeding parsing signature input");
   const algMatch = sigInput.match(/alg="(.*?)"/);
-  const createdMatch = sigInput.match(/created=(\d+)/);
+  // i valori tra virgolette possono contenere ";created=": si svuotano prima di cercarlo
+  const unquotedParams = getSignedParams(sigInput).replace(/"(?:[^"\\]|\\.)*"/g, '""');
+  const createdMatch = unquotedParams.match(/(?:^|;)\s*created=(\d+)\s*(?=;|$)/);
   const nonceMatch = sigInput.match(/nonce="(.*?)"/);
   const keyIdMatch = sigInput.match(/keyid="(.*?)"/);
 

@@ -26,6 +26,7 @@
     "RedisJwtExpHours": "24",
     "PgEnableAccess": "true",
     "LollipopBlock": "false",
+    "LollipopSignatureFreshnessMode": "log",
     "LollipopAuthorizerConfig": "/pn-auth-fleet/lollipopAuthorizerConfig",
     "ExpectedFirstLcOriginalUrl": "^https://api-app.io.pagopa.it/\\S+$",
     "AssertionExpireInDays": "365",

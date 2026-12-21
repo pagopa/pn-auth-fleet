@@ -136,6 +136,24 @@ Parameters:
       - "true"
       - "false"
 
+  LollipopSignatureFreshnessMode:
+    Type: String
+    Default: "log"
+    AllowedValues: ["off", "log", "enforce"]
+    Description: "Controllo di freschezza sul created della firma HTTP nel LollipopAuthorizer: off, log (solo log) oppure enforce (firma rifiutata)."
+
+  LollipopSignatureMaxAgeSec:
+    Type: Number
+    Default: 300
+    MinValue: 1
+    Description: "Età massima in secondi del created della firma HTTP."
+
+  LollipopSignatureMaxFutureSec:
+    Type: Number
+    Default: 60
+    MinValue: 0
+    Description: "Tolleranza in secondi per un created nel futuro."
+
   IOBackendCidrs:
     Type: String
     Default: ""
@@ -985,6 +1003,9 @@ Resources:
           PN_ASSERTION_EXPIRE_IN_DAYS: !Ref AssertionExpireInDays
           ASSERTION_HTTP_TIMEOUT_MS: !Ref AssertionHttpTimeoutMs
           LOLLIPOP_BLOCK: !Ref LollipopBlock
+          LOLLIPOP_SIGNATURE_FRESHNESS_MODE: !Ref LollipopSignatureFreshnessMode
+          LOLLIPOP_SIGNATURE_MAX_AGE_SEC: !Ref LollipopSignatureMaxAgeSec
+          LOLLIPOP_SIGNATURE_MAX_FUTURE_SEC: !Ref LollipopSignatureMaxFutureSec
           LOLLIPOP_AUTHORIZER_CONFIG: !Sub '{{resolve:ssm:/pn-auth-fleet/lollipopAuthorizerConfig}}'
           LOLLIPOP_SECRETS_KEY: !Ref LollipopSecretsKey
           EXPECTED_FIRST_LC_ORIGINAL_URL: !Ref ExpectedFirstLcOriginalUrl
