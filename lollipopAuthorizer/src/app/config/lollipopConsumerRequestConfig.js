@@ -59,38 +59,48 @@ const ASSERTION_PROVIDER_CONFIG = {
 }
 
 
-async function getSubscriptionKey(){
-    console.info("[TESTUAT] Starting getSubscriptionKey")
+const EMPTY_LOLLIPOP_SECRETS = { subscriptionKey: "", cacheHmacKey: "" };
 
-    const secret_name =  process.env.LOLLIPOP_SECRETS_KEY;
-    console.info("[TESTUAT] Secret_name: ",secret_name)
-
+/**
+ * Legge il secret LOLLIPOP_SECRETS_KEY
+ */
+async function getLollipopSecrets() {
+    const secretName = process.env.LOLLIPOP_SECRETS_KEY;
     const client = new SecretsManagerClient();
 
     let response;
-
     try {
         response = await client.send(
             new GetSecretValueCommand({
-                SecretId: secret_name,
-                VersionStage: "AWSCURRENT", // VersionStage defaults to AWSCURRENT if unspecified
+                SecretId: secretName,
+                VersionStage: "AWSCURRENT",
             })
         );
     } catch (error) {
-        // For a list of exceptions thrown, see
-        // https://docs.aws.amazon.com/secretsmanager/latest/apireference/API_GetSecretValue.html
-        console.error("[TESTUAT] error retrieving secret: ",error);throw error;
+        console.error(`[getLollipopSecrets] Error retrieving secret ${secretName}: ${error?.name} - ${error?.message}`);
+        throw error;
     }
 
-    const secretString = response.SecretString;
-    console.info("[TESTUAT] raw secret: ", secretString)
-    if (secretString === null || secretString === undefined){
-        console.info("[TESTUAT] returning empty secret")
-        return ""
+    const secretString = response?.SecretString;
+    if (secretString === null || secretString === undefined) {
+        console.warn("[getLollipopSecrets] SecretString missing, returning empty values");
+        return { ...EMPTY_LOLLIPOP_SECRETS };
     }
 
-    const secretObj = JSON.parse(secretString);
-    return secretObj.AssertionRestSubscriptionKey ?? "";
+    let secretObj;
+    try {
+        secretObj = JSON.parse(secretString);
+    } catch {
+        secretObj = null;
+    }
+    if (secretObj === null || typeof secretObj !== "object" || Array.isArray(secretObj)) {
+        throw new Error("[getLollipopSecrets] SecretString is not a JSON object");
+    }
+
+    const subscriptionKey = secretObj.AssertionRestSubscriptionKey ?? "";
+    const cacheHmacKey = typeof secretObj.CacheHmacKey === "string" ? secretObj.CacheHmacKey : "";
+    console.info(`[getLollipopSecrets] Secret read: CacheHmacKey ${cacheHmacKey === "" ? "absent" : "present"}`);
+    return { subscriptionKey, cacheHmacKey };
 }
 
 
@@ -153,9 +163,24 @@ function loadAuthorizerConfigMap() {
 }
 
 const authorizerConfigMap = loadAuthorizerConfigMap();
+
+let cacheHmacKey = "";
+
 if (process.env.NODE_ENV !== "test") {
-    ASSERTION_PROVIDER_CONFIG.SUBSCRIPTION_KEY =
-        (await getSubscriptionKey().catch(() => "")) || "";
+    const secrets = await getLollipopSecrets().catch((error) => {
+        console.error(`[lollipopConsumerRequestConfig] Secret not read, subscription key and CacheHmacKey left empty: ${error?.message}`);
+        return EMPTY_LOLLIPOP_SECRETS;
+    });
+    ASSERTION_PROVIDER_CONFIG.SUBSCRIPTION_KEY = secrets.subscriptionKey || "";
+    cacheHmacKey = secrets.cacheHmacKey || "";
 }
 
-export { lollipopConfig, IDP_PROVIDER_CONFIG, ASSERTION_PROVIDER_CONFIG, authorizerConfigMap, loadAuthorizerConfigMap };
+export {
+    lollipopConfig,
+    IDP_PROVIDER_CONFIG,
+    ASSERTION_PROVIDER_CONFIG,
+    authorizerConfigMap,
+    loadAuthorizerConfigMap,
+    getLollipopSecrets,
+    cacheHmacKey,
+};

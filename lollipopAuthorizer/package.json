@@ -5,8 +5,8 @@
   "description": "lambda per verificare pseudo anomizzare il codice fiscale passato dal backend di IO",
   "main": "index.js",
   "scripts": {
-    "test-build": "npm run-script test && npm run-script coverage && npm run-script build",
-    "build": "npm --silent prune --production && rm -f ./function.zip && zip -q -r ./function.zip . -x './src/test/*' -x '*.md' -x '*.env'  -x '*.gitignore'",
+    "test-build": "(cd ../../authCommon && npm ci) && npm run-script test && npm run-script coverage && npm run-script build",
+    "build": "(cd ../../authCommon && npm --silent prune --production) && npm --silent prune --production && rm -f ./function.zip && zip -q -r ./function.zip . -x './src/test/*' -x '*.md' -x '*.env'  -x '*.gitignore'",
     "test": "nyc --reporter=html --reporter=text mocha --require ./src/test/tests-setup.js './src/test/**/*.test.js' --recursive --timeout=3000 --require dotenv/config --exit",
     "coverage": "nyc report --reporter=lcov"
   },
@@ -56,6 +56,7 @@
     "jwk-to-pem": "^2.0.7",
     "nock": "^14.0.10",
     "node-jose": "^2.2.0",
+    "pn-auth-common": "file:../authCommon",
     "superagent": "^10.2.3",
     "xml-crypto": "^6.0.0",
     "xml2js": "^0.6.2"
