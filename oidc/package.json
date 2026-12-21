@@ -25,7 +25,6 @@
     "@types/jsonwebtoken": "^9.0.10",
     "esbuild": "^0.27.1",
     "jest": "^30.2.0",
-    "nyc": "^17.1.0",
     "ts-jest": "^29.4.9",
     "typescript": "^5.9.3"
   }
