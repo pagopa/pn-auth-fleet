@@ -342,17 +342,30 @@ class IdpCertClient {
         return {
             value: entitiesDescriptorObject,
             text: xmlString,
-            storable: hasEntityDescriptors(entitiesDescriptorObject, tipo),
+            storable: hasSigningCertificates(entitiesDescriptorObject, tipo),
         };
     }
 
-    function hasEntityDescriptors(entitiesDescriptorObject, tipo) {
+    /*
+    * La voce vale per tutti gli entityId del tag: si salva solo se almeno un IdP ha un
+    * certificato di firma, letto con lo stesso percorso di unpackNestedSignature
+    **/
+    function hasSigningCertificates(entitiesDescriptorObject, tipo) {
         const nameSpace = tipo === 'SPID' ? lollipopConfig.NAMESPACE_TAG : '';
         const root = tipo === 'SPID'
             ? entitiesDescriptorObject?.[nameSpace + lollipopConfig.ENTITIES_DESCRIPTOR_TAG]
             : entitiesDescriptorObject;
-        const entityDescriptors = root?.[nameSpace + lollipopConfig.ENTITY_DESCRIPTOR_TAG];
-        return entityDescriptors !== null && typeof entityDescriptors === 'object';
+        return toArray(root?.[nameSpace + lollipopConfig.ENTITY_DESCRIPTOR_TAG])
+            .some((entityDescriptor) => signingCertificates(entityDescriptor, nameSpace).length > 0);
+    }
+
+    function signingCertificates(entityDescriptor, nameSpace) {
+        const idpssoDescriptor = entityDescriptor?.[nameSpace + lollipopConfig.IDPSSO_DESCRIPTOR_TAG];
+        if (!idpssoDescriptor) {
+            return [];
+        }
+        const keyDescriptorsList = getKeyDescriptorsList(idpssoDescriptor, nameSpace + lollipopConfig.KEY_DESCRIPTOR_TAG);
+        return getExtractedSignatureList(getListX509Data(getKeyInfosList(keyDescriptorsList)));
     }
 
     function toCertDataNotFound(e, tag) {

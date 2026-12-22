@@ -40,6 +40,11 @@ function summary(listCertData) {
     return listCertData.map((certData) => [certData.tag, certData.entityId, certData.certData]);
 }
 
+// Metadata ben formati da cui unpackNestedSignature non estrae certificati di firma
+const IDPSSO_BLOCK = /<(md:)?IDPSSODescriptor[\s\S]*?<\/(md:)?IDPSSODescriptor>/;
+const withoutIdpsso = (xml) => xml.replace(new RegExp(IDPSSO_BLOCK, "g"), "");
+const encryptionKeysOnly = (xml) => xml.replaceAll('use="signing"', 'use="encryption"');
+
 async function rejection(promise) {
     try {
         await promise;
@@ -374,6 +379,25 @@ describe("IdpCertClient - cache IdP (WI-3)", () => {
             expect(outcomes()).to.include("spid:1600000000 not_stored");
         });
 
+        it("metadata senza IDPSSODescriptor: stesso errore della cache spenta, non si salva, si recupera quando l'API torna a rispondere bene", async () => {
+            api.xml.spid = (tag) => (tag === "1600000000" ? withoutIdpsso(spidXml(tag)) : spidXml(tag));
+            const expected = await rejection(newClient(IdpCertClient, api).getListCertData(SPID_ENTITY_A, INSTANT_NUMERIC_TAGS));
+            expect(expected.errorCode).to.equal(MISSING_IDPSSO);
+            api.calls.length = 0;
+
+            const failed = await rejection(client.getListCertData(SPID_ENTITY_A, INSTANT_NUMERIC_TAGS));
+            expect([failed.name, failed.errorCode]).to.deep.equal([expected.name, expected.errorCode]);
+            expect(outcomes()).to.include("spid:1600000000 not_stored");
+
+            api.xml.spid = (tag) => spidXml(tag);
+            const recovered = await client.getListCertData(SPID_ENTITY_A, INSTANT_NUMERIC_TAGS);
+            expect(recovered[1].certData).to.deep.equal([certFor("spid", "1600000000", SPID_ENTITY_A)]);
+            await client.getListCertData(SPID_ENTITY_A, INSTANT_NUMERIC_TAGS);
+
+            expect(api.count("spid:1600000000")).to.equal(2);
+            expect(outcomes().slice(-3)).to.deep.equal(["spid hit", "spid:1700000000 hit", "spid:1600000000 hit"]);
+        });
+
         for (const [title, body] of [["XML malformato", "<md:EntitiesDescriptor"], ["risposta senza corpo", null]]) {
             it(`${title}: IDP_CERT_DATA_RETRIEVING_ERROR come oggi, nessuna voce`, async () => {
                 api.xml.spid = (tag) => (tag === "1600000000" ? body : spidXml(tag));
@@ -493,6 +517,20 @@ describe("IdpCertClient - cache IdP (WI-3)", () => {
             api.xml.cie = () => '<md:EntitiesDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata"/>';
             expect((await client.loadSPIDMetadata("latest")).storable).to.be.false;
             expect((await client.loadCIEMetadata("latest")).storable).to.be.false;
+        });
+
+        for (const [title, unusable] of [["senza IDPSSODescriptor", withoutIdpsso], ["con le sole chiavi di cifratura", encryptionKeysOnly]]) {
+            it(`metadata CIE e SPID ${title}: non si salvano`, async () => {
+                api.xml.spid = (tag) => unusable(spidXml(tag));
+                api.xml.cie = (tag) => unusable(cieXml(tag));
+                expect((await client.loadSPIDMetadata("latest")).storable).to.be.false;
+                expect((await client.loadCIEMetadata("latest")).storable).to.be.false;
+            });
+        }
+
+        it("metadata SPID con un solo IdP utilizzabile: si salva, la voce vale per tutti gli entityId del tag", async () => {
+            api.xml.spid = (tag) => spidXml(tag).replace(IDPSSO_BLOCK, "");
+            expect((await client.loadSPIDMetadata("latest")).storable).to.be.true;
         });
     });
 });
