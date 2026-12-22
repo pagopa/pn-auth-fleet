@@ -5,6 +5,8 @@ import TagListSearchOutOfBoundException from "../../../exception/tagListSearchOu
 import EntityIdNotFoundException from '../../../exception/entityIdNotFoundException.js';
 import { ErrorRetrievingIdpCertDataException, ErrorCode } from "../../../exception/errorRetrievingIdpCertDataException.js";
 import { lollipopConfig,IDP_PROVIDER_CONFIG } from "../../../config/lollipopConsumerRequestConfig.js";
+import { cacheConfig } from "../../../cache/cacheConfig.js";
+import { idpCertCache } from "../../../cache/idpCertCache.js";
 import ApiException from '../../../exception/apiException.js';
 import CIECertData from '../model/CIECertData.js';
 import SPIDCertData from '../model/SPIDCertData.js';
@@ -92,7 +94,11 @@ class IdpCertClient {
 
     //return lista tagList
     async getCIETagList(instant) {
+        const tags = await idpCertCache.getOrLoad("cie", cacheConfig.ttlSec.idpTaglist, () => this.loadCIETagList());
+        return getTagsFromInstant([...tags], instant);
+    }
 
+    async loadCIETagList() {
        let responseAssertion = await new Promise((resolve, reject) => {
             this.defaultApi.idpKeysCieGet((error, data) => {
                 if (error) {
@@ -108,36 +114,55 @@ class IdpCertClient {
         if (!responseAssertion || !Array.isArray(responseAssertion)) {
             throw new Error("La risposta API per i tag CIE non è un Array valido.");
         }
-        return getTagsFromInstant(responseAssertion, instant);
+        return toTagListEntry(responseAssertion);
     }
 
+    /*
+    * I download dei tag partono insieme e si attendono nell'ordine della lista:
+    * risultati ed errore restituito restano quelli del ciclo sequenziale,
+    * anche quando le risposte arrivano in un altro ordine.
+    **/
     async processCertTags(tagList, entityId, typeOfData) {
-        let listCertData = [];
-        for (const tag of tagList) {
-            try {
-                let certData;
-                if(typeOfData === "CIECertData"){
-                    certData = await this.getCIECertData(tag, entityId); // , idpCertClient);
-                }
-                if(typeOfData === "SPIDCertData"){
-                    certData = await this.getSPIDCertData(tag, entityId); // , idpCertClient);
-                }
-                if (certData !== null) {
-                    listCertData.push(certData);
-                }
-            } catch (e) {
-                if (e instanceof ApiException || e instanceof EntityIdNotFoundException) {
-                    console.error(`ERROR: Error retrieving certificate data for tag ${tag}: ${e.message}`);
-                    throw new CertDataNotFoundException(
-                        `Error retrieving certificate data for tag ${tag}: ${e.message}`, e );
-                }
-                throw e;
+        const pending = tagList.map((tag) =>
+            this.getCertDataByType(tag, entityId, typeOfData).then(
+                (certData) => ({ tag, failed: false, certData }),
+                (error) => ({ tag, failed: true, error })
+            )
+        );
+
+        const listCertData = [];
+        for (const result of pending) {
+            const { tag, failed, certData, error } = await result;
+            if (failed) {
+                throw toCertDataNotFound(error, tag);
+            }
+            if (certData !== null) {
+                listCertData.push(certData);
             }
         }
         return listCertData;
     }
 
+    async getCertDataByType(tag, entityId, typeOfData) {
+        if (typeOfData === "CIECertData") {
+            return this.getCIECertData(tag, entityId);
+        }
+        if (typeOfData === "SPIDCertData") {
+            return this.getSPIDCertData(tag, entityId);
+        }
+        return undefined;
+    }
+
     async getCIECertData(tag, entityId) {
+        const metadata = await idpCertCache.getOrLoad(`cie:${tag}`, metadataTtlSec(tag), () => this.loadCIEMetadata(tag));
+
+        let entityList = unpackNestedSignature( metadata, entityId , 'CIE');
+
+        return getEntityData(entityList, tag, entityId, new CIECertData());
+    }
+
+    // Download e parsing del metadata CIE di un tag (dato che va in cache)
+    async loadCIEMetadata(tag) {
         let responseData;
         try {
             responseData = await new Promise((resolve, reject) => {
@@ -172,8 +197,13 @@ class IdpCertClient {
             throw new Error("Risposta API non è un Buffer XML come previsto.");
         }
         const xmlString = responseAssertion.toString('utf8');
+        const entitiesDescriptorObject = await this.parseMetadata(xmlString);
 
-        const entitiesDescriptorObject = await new Promise((resolve, reject) => {
+        return toMetadataEntry(entitiesDescriptorObject, xmlString, 'CIE');
+    }
+
+    parseMetadata(xmlString) {
+        return new Promise((resolve, reject) => {
             this.xmlParser.parseString(xmlString, (err, result) => {
                 if (err) {
                     reject(new ApiException(`Errore durante il parsing XML del certificato: ${err.message}`));
@@ -182,11 +212,6 @@ class IdpCertClient {
                 resolve(result);
             });
         });
-
-
-        let entityList = unpackNestedSignature( entitiesDescriptorObject, entityId , 'CIE');
-
-        return getEntityData(entityList, tag, entityId, new CIECertData());
     }
 
     // SPID
@@ -214,6 +239,11 @@ class IdpCertClient {
     //return lista tagList
     async getSPIDTagList(instant) {
         console.log("[idpCertClient.getSPIDTagList]");
+        const tags = await idpCertCache.getOrLoad("spid", cacheConfig.ttlSec.idpTaglist, () => this.loadSPIDTagList());
+        return getTagsFromInstant([...tags], instant);
+    }
+
+    async loadSPIDTagList() {
         let responseAssertion = await new Promise((resolve, reject) => {
             this.defaultApi.idpKeysSpidGet((error, data) => {
                 if (error) {
@@ -229,12 +259,21 @@ class IdpCertClient {
         if (!responseAssertion || !Array.isArray(responseAssertion)) {
             throw new Error("La risposta API per i tag SPID non è un Array valido.");
         }
-        return getTagsFromInstant(responseAssertion, instant);
+        return toTagListEntry(responseAssertion);
     }
 
 
     async getSPIDCertData(tag, entityId) {
         console.log("[idpCertClient.getSPIDCertData]");
+        const metadata = await idpCertCache.getOrLoad(`spid:${tag}`, metadataTtlSec(tag), () => this.loadSPIDMetadata(tag));
+
+        let entityList = unpackNestedSignature( metadata, entityId , 'SPID');
+
+        return getEntityData(entityList, tag, entityId, new SPIDCertData());
+    }
+
+    // Download e parsing del metadata SPID di un tag (dato che va in cache)
+    async loadSPIDMetadata(tag) {
         let responseData;
         try {
             responseData = await new Promise((resolve, reject) => {
@@ -270,23 +309,60 @@ class IdpCertClient {
             throw new Error('Risposta API non è un Buffer XML come previsto.');
         }
         const xmlString = responseAssertion.toString('utf8');
+        const entitiesDescriptorObject = await this.parseMetadata(xmlString);
 
-        const entitiesDescriptorObject = await new Promise((resolve, reject) => {
-            this.xmlParser.parseString(xmlString, (err, result) => {
-                if (err) {
-                    reject(new ApiException(`Errore durante il parsing XML del certificato: ${err.message}`));
-                    return;
-                }
-                resolve(result);
-            });
-        });
-
-        let entityList = unpackNestedSignature( entitiesDescriptorObject, entityId , 'SPID');
-
-        return getEntityData(entityList, tag, entityId, new SPIDCertData());
+        return toMetadataEntry(entitiesDescriptorObject, xmlString, 'SPID');
     }
 
 } // FINE CLASSE IdpCertClient
+
+
+    const LATEST_TAG = "latest";
+
+    // I metadata di `latest` cambiano a ogni aggiornamento del registro IdP: TTL breve
+    function metadataTtlSec(tag) {
+        return tag === LATEST_TAG ? cacheConfig.ttlSec.idpCertLatest : cacheConfig.ttlSec.idpCert;
+    }
+
+    /*
+    * Voce della cache per la lista dei tag
+    **/
+    function toTagListEntry(tags) {
+        return {
+            value: Object.freeze([...tags]),
+            text: JSON.stringify([...tags].sort()),
+            storable: tags.length > 0,
+        };
+    }
+
+    /*
+    * Voce della cache per un metadata
+    **/
+    function toMetadataEntry(entitiesDescriptorObject, xmlString, tipo) {
+        return {
+            value: entitiesDescriptorObject,
+            text: xmlString,
+            storable: hasEntityDescriptors(entitiesDescriptorObject, tipo),
+        };
+    }
+
+    function hasEntityDescriptors(entitiesDescriptorObject, tipo) {
+        const nameSpace = tipo === 'SPID' ? lollipopConfig.NAMESPACE_TAG : '';
+        const root = tipo === 'SPID'
+            ? entitiesDescriptorObject?.[nameSpace + lollipopConfig.ENTITIES_DESCRIPTOR_TAG]
+            : entitiesDescriptorObject;
+        const entityDescriptors = root?.[nameSpace + lollipopConfig.ENTITY_DESCRIPTOR_TAG];
+        return entityDescriptors !== null && typeof entityDescriptors === 'object';
+    }
+
+    function toCertDataNotFound(e, tag) {
+        if (e instanceof ApiException || e instanceof EntityIdNotFoundException) {
+            console.error(`ERROR: Error retrieving certificate data for tag ${tag}: ${e.message}`);
+            return new CertDataNotFoundException(
+                `Error retrieving certificate data for tag ${tag}: ${e.message}`, e );
+        }
+        return e;
+    }
 
 
 
