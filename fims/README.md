@@ -137,7 +137,12 @@ npm run build
 
 ## Test
 
+La lambda usa `authCommon` e `authCommonTs` come dipendenze locali (`file:../authCommon`, `file:../authCommonTs`). Le loro devDependencies (es. gli `@aws-sdk/*` di `authCommon`) non vengono installate dal `npm ci` della lambda: prima dei test in locale bisogna installare anche le dipendenze dei due package.
+
 ```sh
+(cd ../authCommon && npm ci)
+(cd ../authCommonTs && npm ci)
+npm ci
 npm test
 ```
 

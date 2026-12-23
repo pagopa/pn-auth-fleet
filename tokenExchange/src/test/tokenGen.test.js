@@ -72,7 +72,7 @@ describe("test tokenGen", () => {
     const token = await generateToken(decodedToken);
     console.debug("my token", decodedToken, token);
     const base64Signature = "SUVDAD1KS0hB";
-    const tokenRegexp = new RegExp(`.*\..*\.${base64Signature}`, "i");
+    const tokenRegexp = new RegExp(`.*\\..*\\.${base64Signature}`, "i");
     expect(token).to.match(tokenRegexp);
   });
 

@@ -19,11 +19,20 @@ Il comando di seguito genera uno zip nella directory build contenente tutte e so
     npm run-script build
 ```
 ## Esecuzione test
+La lambda usa `authCommon` come dipendenza locale (`file:../authCommon`). Gli `@aws-sdk/*` sono nelle devDependencies di `authCommon` e non vengono installati dal `npm ci` della lambda: prima dei test in locale bisogna installare anche le dipendenze di `authCommon`.
+
+```
+    (cd ../authCommon && npm ci)
+    npm ci
+```
+
 Il comando di seguito permette di eseguire tutti i test previsti
 
 ```
     npm test
 ```
+
+`npm run-script build` (e quindi anche `test-build`) esegue `npm prune --production` in `authCommon` e rimuove le devDependencies: per rilanciare i test dopo una build ripetere `(cd ../authCommon && npm ci)`.
 
 ## Esecuzione test e build
 Il comando di seguito permette di eseguire la routine dei test per poi generare lo zip di build
