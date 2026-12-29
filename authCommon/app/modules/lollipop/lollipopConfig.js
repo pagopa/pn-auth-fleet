@@ -6,6 +6,7 @@ const lollipopConfig = {
   assertionConditionsTag: "Conditions",
   notOnOrAfterAttribute: "NotOnOrAfter",
   assertionAttributeTag: "Attribute",
+  authnContextClassRefTag: "AuthnContextClassRef",
   assertionExpireInDays: 365,
   ISSUE_INSTANT: "IssueInstant",
   ISSUER_ENTITY_ID_TAG: "Issuer",

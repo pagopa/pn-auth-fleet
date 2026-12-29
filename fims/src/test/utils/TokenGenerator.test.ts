@@ -1,4 +1,4 @@
-import { signKmsJwt } from "pn-auth-common-ts";
+import { signKmsJwt, SpidLevel } from "pn-auth-common-ts";
 import {
   generateFimsJwtPayload,
   generateSessionToken,
@@ -34,6 +34,7 @@ describe("FIMS TokenGenerator", () => {
         givenName: "Giuseppe Maria",
         familyName: "Garibaldi",
         state: "fake-state",
+        spidLevel: SpidLevel.L3,
       });
 
       expect(payload).toEqual({
@@ -42,6 +43,7 @@ describe("FIMS TokenGenerator", () => {
         given_name: "Giuseppe Maria",
         family_name: "Garibaldi",
         state: "fake-state",
+        spid_level: SpidLevel.L3,
         iss: "https://webapi.dev.notifichedigitali.it", // ISSUER from setupEnv
         iat: 1649686749,
         exp: 1649686809, // iat + 60 (FIMS_TOKEN_TTL from setupEnv)
@@ -56,6 +58,7 @@ describe("FIMS TokenGenerator", () => {
       given_name: "Giuseppe Maria",
       family_name: "Garibaldi",
       state: "fake-state",
+      spid_level: SpidLevel.L2,
       iss: "https://webapi.dev.notifichedigitali.it",
       iat: 1649686749,
       exp: 1649686809,

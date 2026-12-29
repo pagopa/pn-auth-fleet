@@ -14,6 +14,7 @@ const { maskString } = require("./app/modules/utils/stringUtils");
 const KmsJwtVerifier = require("./app/modules/aws/KmsJwtVerifier");
 const ValidationException = require("./app/modules/exception/ValidationException");
 const { validateLollipop } = require("./app/modules/lollipop/validateLollipop");
+const { getSpidLevelFromAssertion } = require("./app/modules/lollipop/assertionSpidLevel");
 const LollipopValidationError = require("./app/modules/lollipop/LollipopValidationError");
 
 module.exports = {
@@ -32,5 +33,6 @@ module.exports = {
   KmsJwtVerifier,
   ValidationException,
   validateLollipop,
+  getSpidLevelFromAssertion,
   LollipopValidationError,
 };

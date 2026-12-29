@@ -45,10 +45,11 @@ query string (`response_mode=query`). L'handler:
 3. **token exchange**: `POST FIMS_BASEURL/token` (Basic auth con `client_id`/`client_secret` dal secret) → `access_token` + `id_token`;
 4. valida l'`id_token` (alg `RS256`, `iss`, `aud == client_id`, `nonce`, firma via JWKS `FIMS_ISSUER_URL/jwks` con cache `CACHE_TTL`);
 5. chiama la **UserInfo** di FIMS → `fiscal_code`, `given_name`, `family_name`, `public_key`, `assertion`, `assertion_ref`;
-6. risolve il **cx id** (`uid`) chiamando **pn-data-vault** con il codice fiscale;
-7. firma un **`fimsToken`** breve (KMS/RS256, alias `KEY_ALIAS`) con payload
-   `{ uid, fiscal_code, given_name, family_name, state, iss, iat, exp }` e TTL `FIMS_TOKEN_TTL`;
-8. risponde `302` verso `FIMS_FRONTEND_BASEURL/?utm_…#fimsToken=<JWT>`.
+6. legge il **livello SPID/CIE** del login (`AuthnContextClassRef`) dall'`assertion` validata; se manca o non è riconosciuto usa L2;
+7. risolve il **cx id** (`uid`) chiamando **pn-data-vault** con il codice fiscale;
+8. firma un **`fimsToken`** breve (KMS/RS256, alias `KEY_ALIAS`) con payload
+   `{ uid, fiscal_code, given_name, family_name, state, spid_level, iss, iat, exp }` e TTL `FIMS_TOKEN_TTL`;
+9. risponde `302` verso `FIMS_FRONTEND_BASEURL/?utm_…#fimsToken=<JWT>`.
 
 > **Lollipop**: la verifica Proof-of-Possession (checks 1‑7 della guida) è
 > **parcheggiata** — vedi il `TODO` nell'handler.
@@ -63,7 +64,7 @@ Il frontend cittadini, ricevuto il `fimsToken` nel fragment, lo invia qui nel bo
    `kms:GetPublicKey` sul `kid`, cache `CACHE_TTL`) + `exp` — e in più controlla
    `iss == ISSUER` e la presenza dei claim;
 3. firma un **session token** long‑lived (stile oidc, KMS, payload
-   `{ iat, exp, uid, iss, aud, jti, source }`, TTL `TOKEN_TTL`);
+   `{ iat, exp, uid, iss, aud, jti, spid_level, source }`, TTL `TOKEN_TTL`);
 4. risponde `200` con la **stessa forma di `oidc/token`** (builder condiviso
    `buildSessionTokenResponse`): `{ sessionToken, name, family_name,
    fiscal_number, from_aa, level, uid, iss, aud, jti, iat, exp, source }`.

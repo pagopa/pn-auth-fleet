@@ -1,6 +1,12 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult, Context } from "aws-lambda";
-import { LollipopValidationError, maskString, RedisHandler, validateLollipop } from "pn-auth-common";
-import { getAWSSecret, ValidationException } from "pn-auth-common-ts";
+import {
+  getSpidLevelFromAssertion,
+  LollipopValidationError,
+  maskString,
+  RedisHandler,
+  validateLollipop,
+} from "pn-auth-common";
+import { getAWSSecret, SpidLevel, ValidationException } from "pn-auth-common-ts";
 import { FimsAwsSecretObject } from "../../models/Aws";
 import type { FimsStateData } from "../../models/FimsState";
 import { retrieveEnvVariable } from "../../config";
@@ -96,7 +102,12 @@ export const fimsTokenHandler = async (
       },
     });
 
-    // 7. Resolve the internal cx id (uid) from pn-data-vault, then sign a
+    // 7. Read the login level from the validated assertion. A successful login is
+    // at least L2, so anything other than L3 is treated as L2.
+    const spidLevel =
+      getSpidLevelFromAssertion(userInfo.assertion) === SpidLevel.L3 ? SpidLevel.L3 : SpidLevel.L2;
+
+    // 8. Resolve the internal cx id (uid) from pn-data-vault, then sign a
     // self-contained session token (KMS/RS256) and redirect the frontend.
     cxId = await getCxId(userInfo.fiscal_code);
     const uid = cxId.replace("PF-", ""); // Remove the "PF-" prefix from the cxId
@@ -106,6 +117,7 @@ export const fimsTokenHandler = async (
       givenName: userInfo.given_name ?? "",
       familyName: userInfo.family_name ?? "",
       state,
+      spidLevel,
     });
     const fimsToken = await generateSessionToken(fimsJwtPayload);
 

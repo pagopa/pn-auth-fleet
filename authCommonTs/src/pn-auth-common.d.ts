@@ -48,6 +48,12 @@ declare module "pn-auth-common" {
     input: LollipopValidationInput,
   ): Promise<void>;
 
+  /**
+   * Reads the authentication level URI from the signed SAML assertion. It does
+   * not verify the signature: call it after validateLollipop.
+   */
+  export function getSpidLevelFromAssertion(assertionXml: string): string | undefined;
+
   // KMS-based JWT validation (signature + expiry), shared with jwtAuthorizer.
   export const KmsJwtVerifier: {
     validation<T = Record<string, unknown>>(

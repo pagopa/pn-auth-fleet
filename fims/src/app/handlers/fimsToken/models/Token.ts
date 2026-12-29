@@ -1,3 +1,5 @@
+import { SpidLevel } from "pn-auth-common-ts";
+
 export interface FimsDecodedToken {
   header: {
     alg: string;
@@ -24,6 +26,7 @@ export interface FimsJwtPayload {
   given_name: string;
   family_name: string;
   state: string;
+  spid_level: SpidLevel;
   iss: string;
   iat: number;
   exp: number;

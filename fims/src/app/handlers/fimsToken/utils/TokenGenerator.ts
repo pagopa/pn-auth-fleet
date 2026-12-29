@@ -1,4 +1,4 @@
-import { signKmsJwt } from "pn-auth-common-ts";
+import { signKmsJwt, SpidLevel } from "pn-auth-common-ts";
 import { retrieveEnvVariable } from "../../../config";
 import { FimsJwtPayload } from "../models/Token";
 
@@ -8,6 +8,7 @@ interface GenerateFimsJwtPayloadProps {
   givenName: string;
   familyName: string;
   state: string;
+  spidLevel: SpidLevel;
 }
 
 /**
@@ -20,6 +21,7 @@ interface GenerateFimsJwtPayloadProps {
  * @param givenName - Citizen given name
  * @param familyName - Citizen family name
  * @param state - The OIDC state
+ * @param spidLevel - Login level read from the SAML assertion
  */
 export const generateFimsJwtPayload = ({
   uid,
@@ -27,6 +29,7 @@ export const generateFimsJwtPayload = ({
   givenName,
   familyName,
   state,
+  spidLevel,
 }: GenerateFimsJwtPayloadProps): FimsJwtPayload => {
   const issuer = retrieveEnvVariable("ISSUER");
   const ttl = Number(retrieveEnvVariable("FIMS_TOKEN_TTL"));
@@ -38,6 +41,7 @@ export const generateFimsJwtPayload = ({
     given_name: givenName,
     family_name: familyName,
     state,
+    spid_level: spidLevel,
     iss: issuer,
     iat,
     exp: iat + ttl,
