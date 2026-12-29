@@ -2,6 +2,8 @@ const { DescribeKeyCommand, KMS, SignCommand } = require("@aws-sdk/client-kms");
 const AWSXRay = require("aws-xray-sdk-core");
 const base64url = require("base64url");
 
+const DEFAULT_SPID_LEVEL = "https://www.spid.gov.it/SpidL2";
+
 const kms = AWSXRay.captureAWSv3Client(new KMS());
 
 async function generateToken(decodedToken) {
@@ -40,6 +42,7 @@ function getTokenComponent(decodedToken, keyId) {
     iss: process.env.ISSUER,
     aud: process.env.AUDIENCE,
     jti: decodedToken.jti,
+    spid_level: decodedToken.spid_level ?? DEFAULT_SPID_LEVEL,
   };
 
   const organization = {};

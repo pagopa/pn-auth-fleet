@@ -1,6 +1,6 @@
 # TokenExchange
 
-Lambda che implementa il flusso di token exchange per Piattaforma Notifiche. Riceve un token di autenticazione esterno (emesso da SPID Hub o SelfCare), ne valida issuer, audience, algoritmo e ruolo, arricchisce il payload con le informazioni dell'utente (per gli utenti con `organization`, il tipo di ente `organization.institutionType` letto da Selfcare `GET /institutions/{id}`) e genera un session token firmato tramite KMS da restituire al frontend. Supporta anche il canale TPP, recuperando il payload di retrieval da pn-emd-integration prima di generare il token.
+Lambda che implementa il flusso di token exchange per Piattaforma Notifiche. Riceve un token di autenticazione esterno (emesso da SPID Hub o SelfCare), ne valida issuer, audience, algoritmo e ruolo, arricchisce il payload con le informazioni dell'utente (per gli utenti con `organization`, il tipo di ente `organization.institutionType` letto da Selfcare `GET /institutions/{id}`) e genera un session token firmato tramite KMS da restituire al frontend. Il claim `spid_level` del token esterno viene riportato nel session token; se manca, viene impostato il livello 2 (`https://www.spid.gov.it/SpidL2`). Supporta anche il canale TPP, recuperando il payload di retrieval da pn-emd-integration prima di generare il token.
 
 ## Variabili d'ambiente
 
