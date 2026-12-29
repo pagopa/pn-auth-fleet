@@ -111,6 +111,7 @@ describe("Event Handler tests", () => {
       expect(validateOneIdentityIdTokenSpy).toHaveBeenCalledWith({
         oneIdentityIdToken: oneIdentityExchangeCodeResponseMock.id_token,
         nonce: tokenNonce,
+        idp: mockStateData.idp,
         oneIdentityClientId: oneIdentityCredentialsMock.oneIdentityClientId,
       });
       expect(generateTokenExchangeResponseSpy).toHaveBeenCalledWith({

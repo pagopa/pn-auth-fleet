@@ -50,7 +50,7 @@ export const oidcTokenHandler = async (
     return generateKoResponse(new ValidationException("Oidc state not found"), eventOrigin);
   }
 
-  const { nonce } = oidcStateData;
+  const { nonce, idp } = oidcStateData;
 
   try {
     if (!cachedOneIdentityCredentials) {
@@ -69,6 +69,7 @@ export const oidcTokenHandler = async (
     const decodedIdToken = await validateOneIdentityIdToken({
       oneIdentityIdToken: oneIdentityToken.id_token,
       nonce,
+      idp,
       oneIdentityClientId: oneIdentityCredentials.oneIdentityClientId,
     });
 

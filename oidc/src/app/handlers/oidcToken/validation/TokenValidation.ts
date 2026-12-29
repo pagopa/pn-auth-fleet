@@ -9,6 +9,7 @@ import { retrieveEnvVariable } from "../../../config";
 type ValidateOneIdentityIdTokenProps = {
   oneIdentityIdToken: string;
   nonce: string;
+  idp: string;
   oneIdentityClientId: string;
 };
 
@@ -16,6 +17,7 @@ type ValidateOneIdentityIdTokenProps = {
  * Validate a JWT token from OneIdentity
  * @param oneIdentityIdToken - JWT token from OneIdentity (id_token)
  * @param nonce - Nonce to validate against the token payload
+ * @param idp - IdP requested in /authorize, compared with the idpEntityId claim
  * @param oneIdentityClientId - One Identity client ID used to validate the audience
  * @returns The payload of the decoded token if valid
  */
@@ -23,6 +25,7 @@ export async function validateOneIdentityIdToken({
   oneIdentityIdToken,
   oneIdentityClientId,
   nonce,
+  idp,
 }: ValidateOneIdentityIdTokenProps): Promise<OIDecodedIdToken> {
   console.debug("Start JWT Validation");
 
@@ -98,6 +101,11 @@ export async function validateOneIdentityIdToken({
     const errorMessage =
       err instanceof Error ? err.message : "JWT verification failed";
     throw new ValidationException(errorMessage);
+  }
+
+  // (Only log) Verify the requested IdP with the one actually used
+  if (payload.idpEntityId !== idp) {
+    console.warn("IdP mismatch between Redis state idp=%s and One Identity idToken idpEntityId=%s", idp, payload.idpEntityId);
   }
 
   console.debug("JWT validated successfully", decodedTokenMaskedPayload);
