@@ -18,7 +18,7 @@ export interface OIDecodedIdToken {
   iat: number;
   nonce: string;
   fiscalNumber: string;
-  entityId: string;
+  idpEntityId: string;
 }
 
 export interface OIExchangeCodeResponse {

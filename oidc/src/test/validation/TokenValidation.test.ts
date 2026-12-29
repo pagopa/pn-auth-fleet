@@ -214,9 +214,9 @@ describe("validateOneIdentityIdToken", () => {
     ["differs from", "https://other-idp.it", true],
     ["is missing, unlike", undefined, true],
   ])(
-    "should return the payload when entityId %s the requested idp",
-    async (_, entityId, shouldWarn) => {
-      const payload = { ...oneIdentityDecodedTokenMock.payload, entityId };
+    "should return the payload when idpEntityId %s the requested idp",
+    async (_, idpEntityId, shouldWarn) => {
+      const payload = { ...oneIdentityDecodedTokenMock.payload, idpEntityId };
       mockDecode.mockReturnValue({ ...oneIdentityDecodedTokenMock, payload } as any);
       const warnSpy = jest.spyOn(console, "warn").mockImplementation();
 
@@ -232,7 +232,7 @@ describe("validateOneIdentityIdToken", () => {
       expect(result).toEqual(payload);
       expect(warnCalls).toEqual(
         shouldWarn
-          ? [["IdP mismatch between Redis state idp=%s and One Identity idToken entityId=%s", mockIdp, entityId]]
+          ? [["IdP mismatch between Redis state idp=%s and One Identity idToken idpEntityId=%s", mockIdp, idpEntityId]]
           : [],
       );
     },

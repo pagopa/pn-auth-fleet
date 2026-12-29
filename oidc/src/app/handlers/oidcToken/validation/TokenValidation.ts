@@ -17,7 +17,7 @@ type ValidateOneIdentityIdTokenProps = {
  * Validate a JWT token from OneIdentity
  * @param oneIdentityIdToken - JWT token from OneIdentity (id_token)
  * @param nonce - Nonce to validate against the token payload
- * @param idp - IdP requested in /authorize, compared with the entityId claim
+ * @param idp - IdP requested in /authorize, compared with the idpEntityId claim
  * @param oneIdentityClientId - One Identity client ID used to validate the audience
  * @returns The payload of the decoded token if valid
  */
@@ -104,8 +104,8 @@ export async function validateOneIdentityIdToken({
   }
 
   // (Only log) Verify the requested IdP with the one actually used
-  if (payload.entityId !== idp) {
-    console.warn("IdP mismatch between Redis state idp=%s and One Identity idToken entityId=%s", idp, payload.entityId);
+  if (payload.idpEntityId !== idp) {
+    console.warn("IdP mismatch between Redis state idp=%s and One Identity idToken idpEntityId=%s", idp, payload.idpEntityId);
   }
 
   console.debug("JWT validated successfully", decodedTokenMaskedPayload);

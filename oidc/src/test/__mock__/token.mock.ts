@@ -12,7 +12,7 @@ export const oneIdentityIdTokenMock: OIDecodedIdToken = {
   iss: "https://uat.oneid.pagopa.it",
   aud: oneIdentityClientIdMock,
   fiscalNumber: "TINIT-RRRPRR50L17C282Y",
-  entityId: "https://id.lepida.it/idp/shibboleth",
+  idpEntityId: "https://id.lepida.it/idp/shibboleth",
   nonce: tokenNonce,
   name: "Mario",
   familyName: "Rossi",
