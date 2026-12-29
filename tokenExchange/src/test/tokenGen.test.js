@@ -96,4 +96,45 @@ describe("test tokenGen", () => {
     );
     expect(payload.organization.institutionType).to.eq("PT");
   });
+
+  describe("spid_level claim", () => {
+    const generatePayload = async (tokenToExchange) => {
+      kmsClientMock.on(DescribeKeyCommand).resolves({
+        KeyMetadata: {
+          KeyId: "keyId",
+        },
+      });
+      kmsClientMock.on(SignCommand).resolves({
+        KeyId: "KeyId",
+        Signature: new Uint8Array([73, 69, 67]),
+        SigningAlgorithm: "RSASSA_PKCS1_V1_5_SHA_256",
+      });
+      const token = await generateToken(tokenToExchange);
+      return JSON.parse(
+        Buffer.from(token.split(".")[1], "base64url").toString()
+      );
+    };
+
+    it("is copied from the SelfCare token (with organization)", async () => {
+      const payload = await generatePayload({
+        ...decodedToken,
+        spid_level: "https://www.spid.gov.it/SpidL3",
+      });
+      expect(payload.spid_level).to.eq("https://www.spid.gov.it/SpidL3");
+    });
+
+    it("is copied from the SpidHub token (without organization)", async () => {
+      const payload = await generatePayload({
+        ...decodedToken,
+        organization: undefined,
+        spid_level: "https://www.spid.gov.it/SpidL3",
+      });
+      expect(payload.spid_level).to.eq("https://www.spid.gov.it/SpidL3");
+    });
+
+    it("defaults to L2 when missing in the incoming token", async () => {
+      const payload = await generatePayload(decodedToken);
+      expect(payload.spid_level).to.eq("https://www.spid.gov.it/SpidL2");
+    });
+  });
 });
