@@ -14,6 +14,7 @@ export {
 export { type ErrorResponseBody } from "./Responses";
 export { type JWKS, type CachedJwks } from "./Jwks";
 export { getJwksPublicKey, clearJwksCache } from "./JwksCache";
+export { SpidLevel } from "./SpidLevel";
 export { signKmsJwt } from "./KmsJwtSigner";
 export {
   SourceChannel,

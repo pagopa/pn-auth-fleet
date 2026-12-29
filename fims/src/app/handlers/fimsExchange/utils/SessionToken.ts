@@ -1,4 +1,4 @@
-import { signKmsJwt, SessionTokenPayload, SourceChannel } from "pn-auth-common-ts";
+import { signKmsJwt, SessionTokenPayload, SourceChannel, SpidLevel } from "pn-auth-common-ts";
 import { retrieveEnvVariable } from "../../../config";
 
 interface GenerateSessionPayloadProps {
@@ -33,6 +33,7 @@ export const generateSessionPayload = ({
     iss: issuer,
     aud: audience,
     jti: state,
+    spid_level: SpidLevel.L2,
     source: FIMS_SOURCE,
   };
 };

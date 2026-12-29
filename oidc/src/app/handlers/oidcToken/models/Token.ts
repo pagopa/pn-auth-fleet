@@ -1,3 +1,5 @@
+import { SpidLevel } from "pn-auth-common-ts";
+
 export interface OIDecodedToken {
   header: {
     alg: string;
@@ -10,6 +12,7 @@ export interface OIDecodedToken {
 export interface OIDecodedIdToken {
   sub: string;
   aud: string;
+  acr?: SpidLevel;
   pairwise: string;
   familyName: string;
   iss: string;

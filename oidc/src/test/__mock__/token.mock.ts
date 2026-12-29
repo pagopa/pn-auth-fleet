@@ -1,4 +1,4 @@
-import { SessionTokenPayload } from "pn-auth-common-ts";
+import { SessionTokenPayload, SpidLevel } from "pn-auth-common-ts";
 import {
   OIDecodedIdToken,
   OIDecodedToken,
@@ -19,6 +19,7 @@ export const oneIdentityIdTokenMock: OIDecodedIdToken = {
   sub: "subject-12345",
   iat: 1700000000,
   exp: 1700003600,
+  acr: SpidLevel.L2,
 };
 
 export const oneIdentityDecodedTokenMock: OIDecodedToken = {
@@ -35,4 +36,5 @@ export const payloadMock: SessionTokenPayload = {
   iss: "https://webapi.dev.notifichedigitali.it",
   aud: "webapi.dev.notifichedigitali.it",
   jti: mockState,
+  spid_level: SpidLevel.L2,
 };
