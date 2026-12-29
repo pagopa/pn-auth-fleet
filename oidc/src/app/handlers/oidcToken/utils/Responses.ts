@@ -32,6 +32,7 @@ export const generateTokenExchangeResponse = async ({
   const tokenPayload = generateJwtPayload({
     pairwise: decodedIdToken.pairwise,
     state,
+    acr: decodedIdToken.acr,
     source,
   });
   const sessionToken = await generateSessionToken(tokenPayload);

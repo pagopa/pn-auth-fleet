@@ -1,4 +1,4 @@
-import { signKmsJwt, SourceChannel } from "pn-auth-common-ts";
+import { signKmsJwt, SourceChannel, SpidLevel } from "pn-auth-common-ts";
 import {
   generateSessionPayload,
   generateSessionToken,
@@ -37,6 +37,7 @@ describe("FIMS exchange SessionToken", () => {
         iss: "https://webapi.dev.notifichedigitali.it",
         aud: "webapi.dev.pn.pagopa.it",
         jti: "fake-state",
+        spid_level: SpidLevel.L2,
         source: { channel: "WEB", details: "FIMS" },
       });
     });
@@ -50,6 +51,7 @@ describe("FIMS exchange SessionToken", () => {
       iss: "https://webapi.dev.notifichedigitali.it",
       aud: "webapi.dev.pn.pagopa.it",
       jti: "fake-state",
+      spid_level: SpidLevel.L2,
       source: { channel: SourceChannel.WEB, details: "FIMS" },
     };
 

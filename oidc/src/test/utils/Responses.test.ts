@@ -1,4 +1,4 @@
-import { ValidationException } from "pn-auth-common-ts";
+import { SpidLevel, ValidationException } from "pn-auth-common-ts";
 import { generateTokenExchangeResponse } from "../../app/handlers/oidcToken/utils/Responses";
 import * as TokenGenerator from "../../app/handlers/oidcToken/utils/TokenGenerator";
 import { generateKoResponse, generateOkResponse, generateRedirectResponse } from "../../app/utils/Responses";
@@ -97,6 +97,21 @@ describe("Responses Tests", () => {
       });
 
       expect(result).toEqual(tokenExchangeResponse);
+    });
+
+    it("uses the acr claim for both the session token and the response level", async () => {
+      (TokenGenerator.generateJwtPayload as jest.Mock).mockRestore();
+
+      const result = await generateTokenExchangeResponse({
+        decodedIdToken: { ...oneIdentityIdTokenMock, acr: SpidLevel.L3 },
+        state: mockState,
+        oidcStateData: { idp: "https://id.lepida.it/idp/shibboleth", nonce: "mock-nonce" },
+      });
+
+      expect(TokenGenerator.generateSessionToken).toHaveBeenCalledWith(
+        expect.objectContaining({ spid_level: "https://www.spid.gov.it/SpidL3" }),
+      );
+      expect(result.level).toBe("L3");
     });
 
     it("includes aar in response when oidcState contains aar", async () => {

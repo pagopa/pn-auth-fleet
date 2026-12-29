@@ -1,4 +1,4 @@
-import { signKmsJwt } from "pn-auth-common-ts";
+import { signKmsJwt, SpidLevel } from "pn-auth-common-ts";
 import { SourceChannel } from "../../app/handlers/oidcToken/models/Source";
 import { getRetrievalPayload } from "../../app/handlers/oidcToken/utils/EmdIntegrationClient";
 import {
@@ -41,7 +41,7 @@ describe("TokenGenerator", () => {
       const pairwise = "ed84b8c9-444e-410d-80d7-cfad6aa12070";
       const state = "01G0CFW80HGTTW0RH54WQD6F6S";
 
-      const payload = generateJwtPayload({ pairwise, state });
+      const payload = generateJwtPayload({ pairwise, state, acr: SpidLevel.L2 });
 
       expect(payload).toEqual({
         iat: 1649686749,
@@ -50,6 +50,7 @@ describe("TokenGenerator", () => {
         iss: "https://webapi.dev.notifichedigitali.it",
         aud: "webapi.dev.pn.pagopa.it",
         jti: state,
+        spid_level: "https://www.spid.gov.it/SpidL2",
       });
 
       expect(payload.source).toBeUndefined();
@@ -104,6 +105,19 @@ describe("TokenGenerator", () => {
       });
 
       expect(payload.jti).toBe(state);
+    });
+
+    it.each([
+      [SpidLevel.L3, SpidLevel.L3],
+      [undefined, SpidLevel.L2],
+    ])("should map acr %s to spid_level %s", (acr, expected) => {
+      const payload = generateJwtPayload({
+        pairwise: "test-pairwise",
+        state: "test-state",
+        acr,
+      });
+
+      expect(payload.spid_level).toBe(expected);
     });
 
     it("should include source information when provided", () => {
