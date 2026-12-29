@@ -15,7 +15,7 @@ Riceve `idp` (obbligatorio), `aar` e `retrievalId` (opzionali) come query string
 
 ### POST /oidc/token
 
-Riceve `code` e `state` (obbligatori, validati da API Gateway). Legge da Redis i dati associati allo `state` (`nonce`, `idp`, `aar`, `retrievalId`): se lo state non esiste risponde 400. Esegue la token exchange con One Identity, valida l'`id_token` usando il `nonce` letto da Redis, genera il JWT SEND e invalida la chiave Redis dello state. In caso di errore la chiave Redis viene comunque eliminata (nel `finally`).
+Riceve `code` e `state` (obbligatori, validati da API Gateway). Legge da Redis i dati associati allo `state` (`nonce`, `idp`, `aar`, `retrievalId`): se lo state non esiste risponde 400. Esegue la token exchange con One Identity, valida l'`id_token` usando il `nonce` letto da Redis, confronta l'`idp` letto da Redis con il claim `entityId` (se non coincidono logga solo un warning, senza bloccare il login), genera il JWT SEND e invalida la chiave Redis dello state. In caso di errore la chiave Redis viene comunque eliminata (nel `finally`).
 
 La `source` viene derivata dai dati Redis: `retrievalId` presente → tipo `TPP` (pagamento via app bancaria); `aar` presente → tipo `QR` (QR code); altrimenti assente. Il JWT di risposta include anche `idp`, `aar` e `retrievalId` letti dallo state Redis.
 

@@ -30,6 +30,7 @@ const mockGetPublicKey = getPublicKey as jest.MockedFunction<
 
 describe("validateOneIdentityIdToken", () => {
   const validToken = "valid-jwt-token";
+  const mockIdp = "https://id.lepida.it/idp/shibboleth";
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -46,6 +47,7 @@ describe("validateOneIdentityIdToken", () => {
       validateOneIdentityIdToken({
         oneIdentityIdToken: validToken,
         nonce: tokenNonce,
+        idp: mockIdp,
         oneIdentityClientId: oneIdentityClientIdMock,
       }),
     ).rejects.toThrow(new ValidationException("Token is not valid"));
@@ -61,6 +63,7 @@ describe("validateOneIdentityIdToken", () => {
       validateOneIdentityIdToken({
         oneIdentityIdToken: validToken,
         nonce: tokenNonce,
+        idp: mockIdp,
         oneIdentityClientId: oneIdentityClientIdMock,
       }),
     ).rejects.toThrow(new ValidationException("Invalid algorithm"));
@@ -79,6 +82,7 @@ describe("validateOneIdentityIdToken", () => {
       validateOneIdentityIdToken({
         oneIdentityIdToken: validToken,
         nonce: tokenNonce,
+        idp: mockIdp,
         oneIdentityClientId: oneIdentityClientIdMock,
       }),
     ).rejects.toThrow(new ValidationException("Invalid Audience"));
@@ -97,6 +101,7 @@ describe("validateOneIdentityIdToken", () => {
       validateOneIdentityIdToken({
         oneIdentityIdToken: validToken,
         nonce: tokenNonce,
+        idp: mockIdp,
         oneIdentityClientId: oneIdentityClientIdMock,
       }),
     ).rejects.toThrow(new ValidationException("Issuer not known"));
@@ -111,6 +116,7 @@ describe("validateOneIdentityIdToken", () => {
       validateOneIdentityIdToken({
         oneIdentityIdToken: validToken,
         nonce: tokenNonce,
+        idp: mockIdp,
         oneIdentityClientId: oneIdentityClientIdMock,
       }),
     ).rejects.toThrow(new ValidationException("TaxId not allowed"));
@@ -129,6 +135,7 @@ describe("validateOneIdentityIdToken", () => {
       validateOneIdentityIdToken({
         oneIdentityIdToken: validToken,
         nonce: tokenNonce,
+        idp: mockIdp,
         oneIdentityClientId: oneIdentityClientIdMock,
       }),
     ).rejects.toThrow(new ValidationException("Invalid nonce"));
@@ -142,6 +149,7 @@ describe("validateOneIdentityIdToken", () => {
     const result = await validateOneIdentityIdToken({
       oneIdentityIdToken: validToken,
       nonce: tokenNonce,
+      idp: mockIdp,
       oneIdentityClientId: oneIdentityClientIdMock,
     });
 
@@ -157,6 +165,7 @@ describe("validateOneIdentityIdToken", () => {
     const result = await validateOneIdentityIdToken({
       oneIdentityIdToken: validToken,
       nonce: tokenNonce,
+      idp: mockIdp,
       oneIdentityClientId: oneIdentityClientIdMock,
     });
     expect(result).toEqual(oneIdentityDecodedTokenMock.payload);
@@ -175,6 +184,7 @@ describe("validateOneIdentityIdToken", () => {
       validateOneIdentityIdToken({
         oneIdentityIdToken: validToken,
         nonce: tokenNonce,
+        idp: mockIdp,
         oneIdentityClientId: oneIdentityClientIdMock,
       }),
     ).rejects.toThrow(new ValidationException("Invalid signature"));
@@ -193,10 +203,40 @@ describe("validateOneIdentityIdToken", () => {
       validateOneIdentityIdToken({
         oneIdentityIdToken: validToken,
         nonce: tokenNonce,
+        idp: mockIdp,
         oneIdentityClientId: oneIdentityClientIdMock,
       }),
     ).rejects.toThrow(new ValidationException("JWT verification failed"));
   });
+
+  it.each([
+    ["matches", mockIdp, false],
+    ["differs from", "https://other-idp.it", true],
+    ["is missing, unlike", undefined, true],
+  ])(
+    "should return the payload when entityId %s the requested idp",
+    async (_, entityId, shouldWarn) => {
+      const payload = { ...oneIdentityDecodedTokenMock.payload, entityId };
+      mockDecode.mockReturnValue({ ...oneIdentityDecodedTokenMock, payload } as any);
+      const warnSpy = jest.spyOn(console, "warn").mockImplementation();
+
+      const result = await validateOneIdentityIdToken({
+        oneIdentityIdToken: validToken,
+        nonce: tokenNonce,
+        idp: mockIdp,
+        oneIdentityClientId: oneIdentityClientIdMock,
+      });
+      const warnCalls = [...warnSpy.mock.calls];
+      warnSpy.mockRestore();
+
+      expect(result).toEqual(payload);
+      expect(warnCalls).toEqual(
+        shouldWarn
+          ? [["IdP mismatch between Redis state idp=%s and One Identity idToken entityId=%s", mockIdp, entityId]]
+          : [],
+      );
+    },
+  );
 });
 
 describe("isIssuerValid", () => {
