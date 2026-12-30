@@ -1,9 +1,10 @@
-import { signKmsJwt, SessionTokenPayload, SourceChannel } from "pn-auth-common-ts";
+import { signKmsJwt, SessionTokenPayload, SourceChannel, SpidLevel } from "pn-auth-common-ts";
 import { retrieveEnvVariable } from "../../../config";
 
 interface GenerateSessionPayloadProps {
   uid: string;
   state: string;
+  spidLevel: SpidLevel;
 }
 
 // The FIMS flow is always a WEB-channel login originated by app IO.
@@ -16,10 +17,12 @@ const FIMS_SOURCE = { channel: SourceChannel.WEB, details: "FIMS" };
  *
  * @param uid - internal cx id
  * @param state - OIDC state, carried through as `jti`
+ * @param spidLevel - login level carried by the fimsToken
  */
 export const generateSessionPayload = ({
   uid,
   state,
+  spidLevel,
 }: GenerateSessionPayloadProps): SessionTokenPayload => {
   const issuer = retrieveEnvVariable("ISSUER");
   const audience = retrieveEnvVariable("AUDIENCE");
@@ -33,6 +36,7 @@ export const generateSessionPayload = ({
     iss: issuer,
     aud: audience,
     jti: state,
+    spid_level: spidLevel,
     source: FIMS_SOURCE,
   };
 };

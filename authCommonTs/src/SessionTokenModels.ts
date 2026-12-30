@@ -4,6 +4,8 @@
 // The fields that only apply to the OIDC flow (source / idp / aar / retrievalId)
 // are optional: oidc populates them, fims omits them.
 
+import { SpidLevel } from "./SpidLevel";
+
 // Outgoing source channel for the frontend.
 export enum SourceChannel {
   WEB = "WEB",
@@ -44,6 +46,7 @@ export interface SessionTokenPayload {
   iss: string;
   aud: string;
   jti: string;
+  spid_level: SpidLevel;
   source?: Source;
 }
 
@@ -61,8 +64,9 @@ interface BuildSessionTokenResponseInput {
 
 /**
  * Assemble the session-token exchange response, centralizing the field mapping
- * and the SEND-fixed constants (from_aa=false, level="L2") so oidc/token and
- * fims/exchange always return the exact same shape.
+ * and the SEND-fixed constant from_aa=false so oidc/token and fims/exchange
+ * always return the exact same shape. `level` is the short form ("L2" / "L3") of
+ * the `spid_level` claim.
  */
 export function buildSessionTokenResponse({
   sessionToken,
@@ -80,7 +84,7 @@ export function buildSessionTokenResponse({
     family_name,
     fiscal_number,
     from_aa: false,
-    level: "L2",
+    level: payload.spid_level === SpidLevel.L3 ? "L3" : "L2",
     uid: payload.uid,
     iss: payload.iss,
     aud: payload.aud,

@@ -38,7 +38,11 @@ export const fimsExchangeHandler = async (
     cxId = `PF-${claims.uid}`;
 
     // 2. Sign the long-lived session token (oidc-style payload).
-    const sessionPayload = generateSessionPayload({ uid: claims.uid, state: claims.state });
+    const sessionPayload = generateSessionPayload({
+      uid: claims.uid,
+      state: claims.state,
+      spidLevel: claims.spid_level,
+    });
     const sessionToken = await generateSessionToken(sessionPayload);
 
     auditLog({

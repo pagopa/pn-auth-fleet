@@ -17,6 +17,7 @@ jest.mock("../../app/handlers/fimsExchange/validation/ExchangeTokenValidation", 
     given_name: "Giuseppe Maria",
     family_name: "Garibaldi",
     state: "fake-state",
+    spid_level: "https://www.spid.gov.it/SpidL3",
     iat: 1649686749,
     exp: 1649686809,
   }),
@@ -30,6 +31,7 @@ jest.mock("../../app/handlers/fimsExchange/utils/SessionToken", () => ({
     iss: "https://webapi.dev.notifichedigitali.it",
     aud: "webapi.dev.pn.pagopa.it",
     jti: "fake-state",
+    spid_level: "https://www.spid.gov.it/SpidL3",
     source: { channel: "WEB", details: "FIMS" },
   }),
   generateSessionToken: jest.fn().mockResolvedValue("fake-session-token"),
@@ -37,6 +39,7 @@ jest.mock("../../app/handlers/fimsExchange/utils/SessionToken", () => ({
 
 import { handler } from "../../app/index";
 import * as AuditLog from "../../app/utils/AuditLog";
+import { generateSessionPayload } from "../../app/handlers/fimsExchange/utils/SessionToken";
 import { setupEnv } from "../test.utils";
 
 const mockContext = { awsRequestId: "fake-request-id" } as any;
@@ -73,6 +76,12 @@ describe("Main handler - /exchange routing", () => {
     expect(result.statusCode).toBe(200);
     expect(result.headers["Access-Control-Allow-Origin"]).toBe(allowedOrigin);
 
+    expect(generateSessionPayload).toHaveBeenCalledWith({
+      uid: "cx-123",
+      state: "fake-state",
+      spidLevel: "https://www.spid.gov.it/SpidL3",
+    });
+
     const body = JSON.parse(result.body);
     expect(body).toEqual({
       sessionToken: "fake-session-token",
@@ -80,7 +89,7 @@ describe("Main handler - /exchange routing", () => {
       family_name: "Garibaldi",
       fiscal_number: "GRBGPP87L04L741X",
       from_aa: false,
-      level: "L2",
+      level: "L3",
       uid: "cx-123",
       iat: 1649686749,
       exp: 1649693949,

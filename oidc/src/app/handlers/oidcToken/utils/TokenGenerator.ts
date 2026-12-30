@@ -1,4 +1,4 @@
-import { signKmsJwt, SessionTokenPayload } from "pn-auth-common-ts";
+import { signKmsJwt, SessionTokenPayload, SpidLevel } from "pn-auth-common-ts";
 import { Source, SourceChannel } from "../models/Source";
 import { getRetrievalPayload } from "./EmdIntegrationClient";
 import { retrieveEnvVariable } from "../../../config";
@@ -7,6 +7,7 @@ import { OidcStateData } from "../../../models/OidcState";
 interface GenerateJwtPayloadProps {
   pairwise: string;
   state: string;
+  acr?: SpidLevel;
   source?: Source;
 }
 
@@ -27,11 +28,13 @@ export const generateSessionToken = async (
  *
  * @param pairwise - The pairwise from OI decoded token
  * @param state - The state from request body
+ * @param acr - The login level (acr claim) from OI decoded token
  * @param source - The source event from request body
  */
 export const generateJwtPayload = ({
   pairwise,
   state,
+  acr,
   source,
 }: GenerateJwtPayloadProps): SessionTokenPayload => {
   const issuer = retrieveEnvVariable("ISSUER");
@@ -45,6 +48,7 @@ export const generateJwtPayload = ({
     iss: issuer,
     aud: audience,
     jti: state,
+    spid_level: acr ?? SpidLevel.L2,
     ...(source && { source }),
   };
 };

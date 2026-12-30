@@ -19,6 +19,8 @@ Riceve `code` e `state` (obbligatori, validati da API Gateway). Legge da Redis i
 
 La `source` viene derivata dai dati Redis: `retrievalId` presente → tipo `TPP` (pagamento via app bancaria); `aar` presente → tipo `QR` (QR code); altrimenti assente. Il JWT di risposta include anche `idp`, `aar` e `retrievalId` letti dallo state Redis.
 
+Il livello SPID/CIE effettivo del login viene letto dal claim `acr` dell'`id_token` e salvato nel session token come `spid_level` (URI completa, es. `https://www.spid.gov.it/SpidL3`). Se `acr` manca viene usato L2, senza bloccare il login. Il campo `level` della risposta riporta lo stesso livello in forma breve (`L2` / `L3`).
+
 ## Build
 
 Genera `function.zip` nella root del progetto con il codice e le sole dipendenze di produzione.

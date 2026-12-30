@@ -9,6 +9,7 @@ jest.mock("pn-auth-common", () => ({
     REDIS_PN_SESSION_PREFIX: "pn-session::",
   },
   validateLollipop: jest.fn(),
+  getSpidLevelFromAssertion: jest.fn(),
   maskString: jest.fn((value: string) => value),
   LollipopValidationError: class LollipopValidationError extends Error {
     constructor(errorCode: string, message: string) {
@@ -71,10 +72,12 @@ jest.mock("../../app/utils/DataVault", () => ({
 }));
 
 import {
+  getSpidLevelFromAssertion,
   LollipopValidationError,
   RedisHandler,
   validateLollipop,
 } from "pn-auth-common";
+import { SpidLevel } from "pn-auth-common-ts";
 import { handler } from "../../app/index";
 import * as AuditLog from "../../app/utils/AuditLog";
 import { getFimsStateRedisKey } from "../../app/utils/Constants";
@@ -202,8 +205,38 @@ describe("Main handler - routing (no origin validation)", () => {
       givenName: "Ada",
       familyName: "Lovelace",
       state: "fake-state",
+      spidLevel: SpidLevel.L2,
     });
     expect(generateSessionToken).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["https://www.spid.gov.it/SpidL3", SpidLevel.L3],
+    ["https://www.spid.gov.it/SpidL2", SpidLevel.L2],
+    ["unknown-level", SpidLevel.L2],
+    [undefined, SpidLevel.L2],
+  ])("should map the assertion level %s to %s", async (assertionLevel, expected) => {
+    (RedisHandler.getJson as jest.Mock).mockResolvedValue({ nonce: "fake-nonce" });
+    (getSpidLevelFromAssertion as jest.Mock).mockReturnValueOnce(assertionLevel);
+
+    const event = {
+      ...baseEvent,
+      resource: "/token",
+      httpMethod: "GET",
+      queryStringParameters: {
+        code: "fake-code",
+        state: "fake-state",
+        iss: "https://oauth.io.pagopa.it",
+      },
+    };
+
+    const result: any = await handler(event, mockContext, () => {});
+
+    expect(result.statusCode).toBe(302);
+    expect(getSpidLevelFromAssertion).toHaveBeenCalledWith("<fake-saml-assertion/>");
+    expect(generateFimsJwtPayload).toHaveBeenCalledWith(
+      expect.objectContaining({ spidLevel: expected }),
+    );
   });
 
   it("should return a generic Lollipop error, log the technical detail and not create a session when Lollipop validation fails", async () => {
@@ -247,6 +280,7 @@ describe("Main handler - routing (no origin validation)", () => {
     });
     expect(mockAuditLog.error).toHaveBeenCalledWith("error");
 
+    expect(getSpidLevelFromAssertion).not.toHaveBeenCalled();
     expect(getCxId).not.toHaveBeenCalled();
     expect(generateFimsJwtPayload).not.toHaveBeenCalled();
     expect(generateSessionToken).not.toHaveBeenCalled();

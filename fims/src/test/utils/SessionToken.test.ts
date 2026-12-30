@@ -1,4 +1,4 @@
-import { signKmsJwt, SourceChannel } from "pn-auth-common-ts";
+import { signKmsJwt, SourceChannel, SpidLevel } from "pn-auth-common-ts";
 import {
   generateSessionPayload,
   generateSessionToken,
@@ -28,7 +28,11 @@ describe("FIMS exchange SessionToken", () => {
 
   describe("generateSessionPayload", () => {
     it("should build the oidc-style payload from uid/state and env config", () => {
-      const payload = generateSessionPayload({ uid: "cx-123", state: "fake-state" });
+      const payload = generateSessionPayload({
+        uid: "cx-123",
+        state: "fake-state",
+        spidLevel: SpidLevel.L3,
+      });
 
       expect(payload).toEqual({
         iat: 1649686749,
@@ -37,6 +41,7 @@ describe("FIMS exchange SessionToken", () => {
         iss: "https://webapi.dev.notifichedigitali.it",
         aud: "webapi.dev.pn.pagopa.it",
         jti: "fake-state",
+        spid_level: SpidLevel.L3,
         source: { channel: "WEB", details: "FIMS" },
       });
     });
@@ -50,6 +55,7 @@ describe("FIMS exchange SessionToken", () => {
       iss: "https://webapi.dev.notifichedigitali.it",
       aud: "webapi.dev.pn.pagopa.it",
       jti: "fake-state",
+      spid_level: SpidLevel.L2,
       source: { channel: SourceChannel.WEB, details: "FIMS" },
     };
 
