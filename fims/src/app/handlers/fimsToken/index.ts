@@ -104,8 +104,10 @@ export const fimsTokenHandler = async (
 
     // 7. Read the login level from the validated assertion. A successful login is
     // at least L2, so anything other than L3 is treated as L2.
-    const spidLevel =
-      getSpidLevelFromAssertion(userInfo.assertion) === SpidLevel.L3 ? SpidLevel.L3 : SpidLevel.L2;
+    const assertionLevel = getSpidLevelFromAssertion(userInfo.assertion);
+    const spidLevel = assertionLevel === SpidLevel.L3 ? SpidLevel.L3 : SpidLevel.L2;
+    
+    console.info("SPID level retrieved from assertion", { assertionLevel, spidLevel });
 
     // 8. Resolve the internal cx id (uid) from pn-data-vault, then sign a
     // self-contained session token (KMS/RS256) and redirect the frontend.
