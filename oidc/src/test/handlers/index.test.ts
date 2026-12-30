@@ -60,7 +60,7 @@ describe("Main handler - Origin validation", () => {
     const result = await handler(eventWithoutOrigin as any, mockContext, () => {});
     const { statusCode, body } = parseResponse(result);
 
-    expect(statusCode).toBe(500);
+    expect(statusCode).toBe(400);
     expect(body.error).toEqual("eventOrigin is null");
     expect(body.traceId).toEqual(process.env._X_AMZN_TRACE_ID);
 
@@ -85,7 +85,7 @@ describe("Main handler - Origin validation", () => {
     const result = await handler(eventWithInvalidOrigin as any, mockContext, () => {});
     const { statusCode, body } = parseResponse(result);
 
-    expect(statusCode).toEqual(500);
+    expect(statusCode).toEqual(400);
     expect(body.error).toEqual("Origin not allowed");
     expect(body.traceId).toEqual(process.env._X_AMZN_TRACE_ID);
 

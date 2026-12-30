@@ -117,7 +117,7 @@ describe("test eventHandler", () => {
         authorizationToken: "",
       }),
     });
-    expect(result.statusCode).to.equal(500);
+    expect(result.statusCode).to.equal(400);
     const body = JSON.parse(result.body);
     expect(body.error).to.be.equal("eventOrigin is null");
     expect(body.traceId).to.be.equal(process.env._X_AMZN_TRACE_ID);
@@ -133,7 +133,7 @@ describe("test eventHandler", () => {
         authorizationToken: "",
       }),
     });
-    expect(result.statusCode).to.equal(500);
+    expect(result.statusCode).to.equal(400);
     const body = JSON.parse(result.body);
     expect(body.error).to.be.equal("Origin not allowed");
     expect(body.traceId).to.be.equal(process.env._X_AMZN_TRACE_ID);

@@ -2,7 +2,7 @@ import { APIGatewayProxyHandler } from "aws-lambda";
 import { auditLog } from "./utils/AuditLog";
 import { isOriginAllowed } from "./utils/Origin";
 import { generateKoResponse } from "./utils/Responses";
-import { makeLower } from "pn-auth-common-ts";
+import { makeLower, ValidationException } from "pn-auth-common-ts";
 import { oidcAuthorizeHandler } from "./handlers/oidcAuthorize";
 import { oidcTokenHandler } from "./handlers/oidcToken";
 
@@ -19,7 +19,7 @@ export const handler: APIGatewayProxyHandler = async (event, context) => {
       status: "KO",
       request_id,
     }).warn("error");
-    return generateKoResponse("eventOrigin is null", "*");
+    return generateKoResponse(new ValidationException("eventOrigin is null"), "*");
   }
 
   auditLog({ aud_orig: eventOrigin, request_id }).info("info");
@@ -31,7 +31,7 @@ export const handler: APIGatewayProxyHandler = async (event, context) => {
       status: "KO",
       request_id,
     }).warn("error");
-    return generateKoResponse("Origin not allowed", eventOrigin);
+    return generateKoResponse(new ValidationException("Origin not allowed"), eventOrigin);
   }
 
   const resource = event.resource;

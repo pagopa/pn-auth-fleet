@@ -105,11 +105,11 @@ async function handleEvent(event, context) {
       }
     } else {
       auditLog({ message: "Origin not allowed", aud_type: "AUD_ACC_LOGIN", aud_orig: eventOrigin, status: "KO", request_id }).warn("error");
-      return generateKoResponse("Origin not allowed", eventOrigin);
+      return generateKoResponse(new ValidationException("Origin not allowed"), eventOrigin);
     }
   } else {
     auditLog({ message: "eventOrigin is null", aud_type: "AUD_ACC_LOGIN", aud_orig: eventOrigin, status: "KO", request_id }).warn("error");
-    return generateKoResponse("eventOrigin is null", "*");
+    return generateKoResponse(new ValidationException("eventOrigin is null"), "*");
   }
 }
 
